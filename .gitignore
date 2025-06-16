@@ -1,0 +1,20 @@
+# Node modules (React Native)
+frontend/node_modules/
+frontend/.expo/
+frontend/.expo-shared/
+
+# Python (FastAPI)
+backend/env/
+backend/__pycache__/
+backend/*.pyc
+backend/.env
+
+# Environnement virtuel global
+*.py[cod]
+__pycache__/
+env/
+venv/
+
+# Systèmes
+.DS_Store
+*.log
