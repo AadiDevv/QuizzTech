@@ -1,9 +1,13 @@
-# infrastructure/quiz_api_service.py
+# infrastructure/repositories/quiz_external_api_repository.py
 import httpx
 import os
 from typing import List, Dict, Any
+from application.interfaces.quiz_repository_interface import QuizRepositoryInterface
 
-class QuizApiService:
+class QuizExternalApiRepository(QuizRepositoryInterface):
+    """
+    Implémentation concrète pour récupérer les questions depuis QuizAPI.io
+    """
     def __init__(self):
         self.api_url = "https://quizapi.io/api/v1/questions"
         self.api_key = os.getenv("QUIZ_API_KEY")
@@ -28,4 +32,4 @@ class QuizApiService:
         if response.status_code != 200:
             raise Exception(f"Erreur API QuizAPI.io: {response.status_code}")
             
-        return response.json()
+        return response.json() 

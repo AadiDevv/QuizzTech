@@ -1,14 +1,14 @@
-# services/quiz_service.py
+# application/usecases/quiz_usecase.py
 import uuid
-from app.config.constants import QUIZ_CATEGORIES, QUIZ_DIFFICULTIES, QUIZ_FORMAT
-from app.infrastructure.quiz_api_service import QuizApiService
+from domain.value_objects.quiz_constants import QUIZ_CATEGORIES, QUIZ_DIFFICULTIES, QUIZ_FORMAT
+from application.interfaces.quiz_repository_interface import QuizRepositoryInterface
 
-class QuizService:
-    def __init__(self, quiz_api_service: QuizApiService):
+class QuizUseCase:
+    def __init__(self, quiz_repository: QuizRepositoryInterface):
         self.valid_categories = QUIZ_CATEGORIES
         self.valid_difficulties = QUIZ_DIFFICULTIES
         self.questions_per_quiz = QUIZ_FORMAT["questions_per_quiz"]
-        self.quiz_api = quiz_api_service
+        self.quiz_repository = quiz_repository  # Interface pour orchestration abstraite
         # Stockage temporaire simple en mémoire
         self.quiz_sessions = {}
     
@@ -26,8 +26,8 @@ class QuizService:
         # 2. Génération ID unique
         quiz_id = str(uuid.uuid4())
         
-        # 3. Appel infrastructure pour récupérer les questions
-        questions = await self.quiz_api.fetch_questions(
+        # 3. Orchestration abstraite : demander des questions sans connaître l'implémentation
+        questions = await self.quiz_repository.fetch_questions(
             category=category,
             difficulty=difficulty,
             limit=self.questions_per_quiz
@@ -122,4 +122,4 @@ class QuizService:
             "correct_answer_text": correct_answer_text,
             "explanation": question.get("explanation", "Pas d'explication disponible"),
             "feedback": "Bonne réponse ! 🎉" if is_correct else "Mauvaise réponse 😔"
-        }
+        } 

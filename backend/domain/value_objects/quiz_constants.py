@@ -1,4 +1,6 @@
-# config/constants.py
+# domain/value_objects/quiz_constants.py
+# Règles métier : catégories et difficultés valides dans notre domaine
+
 QUIZ_CATEGORIES = [
     "Linux", "BASH", "PHP", "Docker", "HTML", "Postgres", 
     "MySQL", "Laravel", "Kubernetes", "JavaScript", "Python", 
@@ -9,8 +11,8 @@ QUIZ_CATEGORIES = [
 
 QUIZ_DIFFICULTIES = ["Easy", "Medium", "Hard"]
 
-# Format fixe - simplicité avant tout !
+# Format fixe - règle métier de notre domaine
 QUIZ_FORMAT = {
     "questions_per_quiz": 15,  # Format standard
     "api_max": 20  # Limite de l'API externe
-}
+} 
