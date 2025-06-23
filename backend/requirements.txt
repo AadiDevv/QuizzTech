@@ -6,3 +6,5 @@ ipython
 black
 isort
 pytest
+tortoise-orm[asyncpg]
+

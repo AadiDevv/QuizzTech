@@ -1,13 +1,24 @@
 # main.py (Clean Architecture - Point d'entrée)
 from fastapi import FastAPI
-
+from infrastructure.database import init_db, close_db
+from contextlib import asynccontextmanager
 # Injection de dépendances - Clean Architecture
 from infrastructure.repositories.quiz_external_api_repository import QuizExternalApiRepository
 from application.usecases.quiz_usecase import QuizUseCase
 from presentation.controllers.quiz_controller import QuizController
 from presentation.schemas.request_models import CreateQuizRequest, SubmitAnswerRequest
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Cycle de vie DB"""
+    await init_db()
+    yield
+    await close_db()
+
+app = FastAPI(
+    title="Quiz API",
+    lifespan=lifespan
+)
 
 # Construction des dépendances selon l'architecture hexagonale
 quiz_repository = QuizExternalApiRepository()  # Infrastructure
