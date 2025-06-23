@@ -54,54 +54,6 @@ class Category(Model):
     class Meta:
         table = "categories"
 
-class Quiz(Model):
-    """Questions - Structure calquée sur quizapi.io"""
-    id = fields.IntField(pk=True)
-    external_id = fields.IntField(null=True)  # ID de l'API externe
-    
-    # Structure exacte de l'API
-    question = fields.TextField()
-    description = fields.TextField(null=True)
-    explanation = fields.TextField(null=True)
-    tip = fields.TextField(null=True)
-    
-    # Relations
-    category = fields.ForeignKeyField("models.Category", related_name="quizzes")
-    difficulty = fields.CharEnumField(DifficultyLevel)
-    source = fields.CharEnumField(QuizSource)
-    
-    # Métadonnées API
-    multiple_correct_answers = fields.BooleanField(default=False)
-    tags = fields.JSONField(null=True)  # Stockage direct du tableau de tags
-    
-    created_at = fields.DatetimeField(auto_now_add=True)
-    
-    class Meta:
-        table = "quizzes"
-
-class QuizAnswer(Model):
-    """Réponses - Structure pour les 6 réponses de l'API"""
-    id = fields.IntField(pk=True)
-    quiz = fields.ForeignKeyField("models.Quiz", related_name="answers")
-    
-    # L'API retourne 6 réponses possibles
-    answer_a = fields.TextField(null=True)
-    answer_b = fields.TextField(null=True) 
-    answer_c = fields.TextField(null=True)
-    answer_d = fields.TextField(null=True)
-    answer_e = fields.TextField(null=True)
-    answer_f = fields.TextField(null=True)
-    
-    # Et 6 booléens pour les bonnes réponses
-    correct_answer_a = fields.BooleanField(default=False)
-    correct_answer_b = fields.BooleanField(default=False)
-    correct_answer_c = fields.BooleanField(default=False)
-    correct_answer_d = fields.BooleanField(default=False)
-    correct_answer_e = fields.BooleanField(default=False)
-    correct_answer_f = fields.BooleanField(default=False)
-    
-    class Meta:
-        table = "quiz_answers"
 
 # =============================================================================
 # PROGRESSION UTILISATEUR SIMPLE
@@ -111,29 +63,32 @@ class UserQuizAttempt(Model):
     """Tentatives de quiz par utilisateur"""
     id = fields.IntField(pk=True)
     user = fields.ForeignKeyField("models.User", related_name="attempts")
-    quiz = fields.ForeignKeyField("models.Quiz", related_name="attempts")
     
-    # Réponse simple
-    selected_answers = fields.CharField(max_length=10)  # "a,c" ou "b" etc.
-    is_correct = fields.BooleanField()
+    # Quiz info
+    category = fields.ForeignKeyField("models.Category", related_name="attempts")
+    difficulty = fields.CharEnumField(DifficultyLevel)
+
+    # Metadata
+    correct_answers = fields.IntField(default=0)
     time_taken_seconds = fields.IntField()
     xp_earned = fields.IntField(default=0)
-    
     attempted_at = fields.DatetimeField(auto_now_add=True)
     
     class Meta:
         table = "user_quiz_attempts"
 
-class UserCategoryStats(Model):
+class UserStats(Model):
     """Stats par catégorie pour le dashboard"""
     id = fields.IntField(pk=True)
     user = fields.ForeignKeyField("models.User", related_name="category_stats")
     category = fields.ForeignKeyField("models.Category", related_name="user_stats")
+    difficulty = fields.CharEnumField(DifficultyLevel)
     
     # Stats basiques
-    quizzes_attempted = fields.IntField(default=0)
-    correct_answers = fields.IntField(default=0)
+    quizzes_achieved = fields.IntField(default=0)
+    good_answers_ratio = fields.IntField(default=0)
     total_xp = fields.IntField(default=0)
+    total_time_spent = fields.IntField(default=0)
     
     updated_at = fields.DatetimeField(auto_now=True)
     
@@ -141,18 +96,16 @@ class UserCategoryStats(Model):
         table = "user_category_stats"
         unique_together = [("user", "category")]
 
-# =============================================================================
-# CACHE MOBILE SIMPLE
-# =============================================================================
-
-class OfflineQuizPack(Model):
-    """Packs de quiz téléchargés pour hors-ligne"""
-    id = fields.IntField(pk=True)
-    user = fields.ForeignKeyField("models.User", related_name="offline_packs")
-    category = fields.ForeignKeyField("models.Category", related_name="offline_packs")
+class UserBestScores(Model):
+    user = fields.ForeignKeyField("User", related_name="best_scores")
+    category = fields.ForeignKeyField("Category")
+    difficulty = fields.CharEnumField(DifficultyLevel)
     
-    quiz_data = fields.JSONField()  # JSON complet des quiz + réponses
-    downloaded_at = fields.DatetimeField(auto_now_add=True)
+    score = fields.IntField()
+    time_taken = fields.IntField()  # en secondes
+    achieved_at = fields.DatetimeField(auto_now=True)
     
     class Meta:
-        table = "offline_quiz_packs"
+        table = "user_best_scores"
+        unique_together = [("user", "category", "difficulty")]
+
