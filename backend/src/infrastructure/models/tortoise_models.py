@@ -97,8 +97,8 @@ class UserStats(Model):
         unique_together = [("user", "category")]
 
 class UserBestScores(Model):
-    user = fields.ForeignKeyField("User", related_name="best_scores")
-    category = fields.ForeignKeyField("Category")
+    user = fields.ForeignKeyField("model.User", related_name="best_scores")
+    category = fields.ForeignKeyField("models.Category")
     difficulty = fields.CharEnumField(DifficultyLevel)
     
     score = fields.IntField()
