@@ -97,15 +97,19 @@ class UserStats(Model):
         unique_together = [("user", "category")]
 
 class UserBestScores(Model):
-    user = fields.ForeignKeyField("model.User", related_name="best_scores")
+    user = fields.ForeignKeyField("models.User", related_name="best_scores")
     category = fields.ForeignKeyField("models.Category")
     difficulty = fields.CharEnumField(DifficultyLevel)
     
-    score = fields.IntField()
+    correct_answers = fields.IntField()
     time_taken = fields.IntField()  # en secondes
     achieved_at = fields.DatetimeField(auto_now=True)
     
     class Meta:
         table = "user_best_scores"
         unique_together = [("user", "category", "difficulty")]
+
+# =============================================================================
+# EXEMPLE NOUVELLE TABLE
+# =============================================================================
 
