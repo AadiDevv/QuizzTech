@@ -1,9 +1,16 @@
 import asyncio
 import os
+import sys
 from dotenv import load_dotenv
 from tortoise import Tortoise
 
 load_dotenv()
+
+# Ajout du chemin src au PYTHONPATH pour l'exécution locale
+current_dir = os.path.dirname(os.path.abspath(__file__))
+src_path = os.path.join(current_dir, 'src')
+if src_path not in sys.path:
+    sys.path.insert(0, src_path)
 
 async def migrate():
     """Migration simple et efficace"""

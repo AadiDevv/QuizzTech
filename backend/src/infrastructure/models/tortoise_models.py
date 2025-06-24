@@ -85,7 +85,7 @@ class UserQuizAttempt(Model):
     # Metadata
     correct_answers = fields.IntField(default=0)
     time_taken_seconds = fields.IntField()
-    xp_earned = fields.IntField(default=0)
+    xp_earned = fields.FloatField(default=0)
     attempted_at = fields.DatetimeField(auto_now_add=True)
     
     class Meta:
@@ -116,7 +116,7 @@ class UserStats(Model):
     
     class Meta:
         table = "user_category_stats"
-        unique_together = [("user", "category")]
+        unique_together = [("user", "category", "difficulty")]
 
 class UserBestScores(Model):
     user = fields.ForeignKeyField("models.User", related_name="best_scores")
