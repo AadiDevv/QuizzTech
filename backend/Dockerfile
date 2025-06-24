@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y curl
 
 WORKDIR /app
 
-COPY ./src /app
+COPY . /app
 COPY requirements.txt .
 COPY .env .
 
