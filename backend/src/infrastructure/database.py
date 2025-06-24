@@ -10,7 +10,7 @@ async def init_db():
 
     await Tortoise.init(
         db_url=os.getenv("DB_URL"),
-        modules={"models": ["src.infrastructure.models.tortoise_models"]}
+        modules={"models": ["infrastructure.models.tortoise_models"]}
     )
     await Tortoise.generate_schemas()
 

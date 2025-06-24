@@ -1,13 +1,27 @@
-FROM python:3.11
+FROM python:3.11-slim
 
-RUN apt-get update && apt-get install -y curl
+# Installation des dépendances système nécessaires
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-COPY . /app
+# Copie et installation des dépendances Python
 COPY requirements.txt .
-COPY .env .
-
 RUN pip install --no-cache-dir -r requirements.txt
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# Copie du code source uniquement
+COPY src/ src/
+COPY migrate.py .
+
+# Variables d'environnement par défaut
+ENV PORT=8000
+ENV HOST=0.0.0.0
+ENV PYTHONPATH=/app/src
+
+# Exposition du port
+EXPOSE 8000
+
+# Commande de démarrage
+CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

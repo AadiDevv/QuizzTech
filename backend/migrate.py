@@ -11,7 +11,7 @@ async def migrate():
     
     await Tortoise.init(
         db_url=os.getenv("DB_URL"),
-        modules={'models': ['src.infrastructure.models.tortoise_models']}
+        modules={'models': ['infrastructure.models.tortoise_models']}
     )
     
     # Génération des tables (safe=True = ne supprime pas les tables existantes)
@@ -27,7 +27,7 @@ async def reset_database():
     
     await Tortoise.init(
         db_url=os.getenv("DB_URL"),
-        modules={'models': ['src.infrastructure.models.tortoise_models']}
+        modules={'models': ['infrastructure.models.tortoise_models']}
     )
     
     # Génération des tables
