@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from .types import Category, Difficulty, Level
-# TODO: Implémenter les entités métier quand nécessaire 
 
 @dataclass
 class User:

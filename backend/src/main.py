@@ -1,9 +1,9 @@
 # main.py (Clean Architecture - Point d'entrée)
 from fastapi import FastAPI
-from infrastructure.database import init_db, close_db
+from infrastructure.database_config import init_db, close_db
 from contextlib import asynccontextmanager
 # Injection de dépendances - Clean Architecture
-from infrastructure.repositories.quiz_external_api_repository import QuizExternalApiRepository
+from infrastructure.repositories.external.quizapi_repository import QuizExternalApiRepository
 from application.usecases.quiz_usecase import QuizUseCase
 from presentation.controllers.quiz_controller import QuizController
 from presentation.schemas.request_models import SubmitAnswerRequest
