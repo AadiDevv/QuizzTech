@@ -6,6 +6,7 @@ class User:
     id: int
     username: str
     email: str
+    
 
 @dataclass
 class UserStats:
