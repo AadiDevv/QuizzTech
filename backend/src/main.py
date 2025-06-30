@@ -39,10 +39,10 @@ quiz_usecase = QuizUseCase(quiz_repository)    # Application
 quiz_controller = QuizController(quiz_usecase) # Presentation
 
 # AUTHENTIFICATION JWT - Construction des dépendances  
-user_repository = UserRepository()                          # Infrastructure
-jwt_service = JWTService()                                  # Infrastructure - Sécurité
-auth_usecase = AuthUseCase(user_repository, jwt_service)   # Application
-auth_controller = AuthController(auth_usecase)             # Presentation
+user_repository = UserRepository()                                              # Infrastructure
+jwt_service = JWTService()                                                      # Infrastructure - Sécurité
+auth_usecase = AuthUseCase(user_repository, jwt_service, "standard")           # Application - Validation email standard
+auth_controller = AuthController(auth_usecase)                                 # Presentation
 
 # MIDDLEWARE D'AUTHENTIFICATION - Création des dépendances
 get_current_user, get_current_user_optional = create_auth_dependency(jwt_service)

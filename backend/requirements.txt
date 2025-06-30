@@ -8,8 +8,10 @@ isort
 pytest
 tortoise-orm[asyncpg]
 email-validator
-bcrypt
+dnspython
+disposable-email-domains
+bcrypt==4.0.1
 python-jose[cryptography]
 python-multipart
-passlib[bcrypt]
+passlib[bcrypt]==1.7.4
 

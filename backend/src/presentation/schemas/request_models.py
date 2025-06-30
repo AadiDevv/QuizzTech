@@ -19,7 +19,7 @@ class RegisterRequest(BaseModel):
     class Config:
         json_schema_extra = {
             "example": {
-                "username": "johndoe",
+                "username": "youssef",
                 "email": "john@example.com",
                 "password": "monMotDePasseSecure123"
             }

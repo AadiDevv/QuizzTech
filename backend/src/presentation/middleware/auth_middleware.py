@@ -6,7 +6,7 @@ from presentation.schemas.request_models import UserFromToken
 
 # Schéma de sécurité Bearer
 security = HTTPBearer()
-optional_security = HTTPBearer(auto_error=False)  # Pour l'auth optionnelle
+optional_security = HTTPBearer(auto_error=False)  
 
 class AuthMiddleware:
     """Middleware pour l'authentification JWT"""
