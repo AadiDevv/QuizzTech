@@ -9,4 +9,7 @@ pytest
 tortoise-orm[asyncpg]
 email-validator
 bcrypt
+python-jose[cryptography]
+python-multipart
+passlib[bcrypt]
 

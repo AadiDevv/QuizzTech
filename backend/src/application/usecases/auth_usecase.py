@@ -1,80 +1,94 @@
-import bcrypt
 from typing import Optional
 from application.interfaces.user_repository_interface import UserRepositoryInterface
 from domain.entities.user import User
+from infrastructure.auth.jwt_service import JWTService
 
 class AuthUseCase:
-    """Use case pour l'authentification des utilisateurs"""
+    """Use case pour l'authentification des utilisateurs avec JWT"""
     
-    def __init__(self, user_repository: UserRepositoryInterface):
+    def __init__(self, user_repository: UserRepositoryInterface, jwt_service: JWTService):
         self.user_repository = user_repository
+        self.jwt_service = jwt_service
     
-    async def register_user(self, username: str, email: str, password: str) -> User:
+    async def register_user(self, username: str, email: str, password: str) -> tuple[User, str]:
         """
         Règle métier : Inscription d'un nouvel utilisateur
-        - Vérifier l'unicité de l'email et du username
+        - Utilise la logique métier de l'entité User pour les validations
         - Hacher le mot de passe
         - Créer l'utilisateur
+        - Générer un token JWT
         """
-        # 1. Validation métier : Vérifier que l'email n'existe pas déjà
+        # 1. Validation métier : Utiliser l'entité User pour valider
+        if not User.validate_username(username):
+            raise ValueError("Le nom d'utilisateur doit contenir au moins 3 caractères et être alphanumérique")
+        
+        if not User.validate_password(password):
+            raise ValueError("Le mot de passe doit contenir au moins 6 caractères")
+        
+        # 2. Validation métier : Vérifier que l'email n'existe pas déjà
         existing_user_email = await self.user_repository.find_by_email(email)
         if existing_user_email:
             raise ValueError("Un utilisateur avec cet email existe déjà")
         
-        # 2. Validation métier : Vérifier que le username n'existe pas déjà  
+        # 3. Validation métier : Vérifier que le username n'existe pas déjà  
         existing_user_username = await self.user_repository.find_by_username(username)
         if existing_user_username:
             raise ValueError("Ce nom d'utilisateur est déjà pris")
         
-        # 3. Validation métier : Vérifier la longueur du mot de passe
-        if len(password) < 6:
-            raise ValueError("Le mot de passe doit contenir au moins 6 caractères")
+        # 4. Hachage sécurisé du mot de passe avec JWT Service
+        password_hash = self.jwt_service.hash_password(password)
         
-        # 4. Validation métier : Vérifier la longueur du username
-        if len(username) < 3:
-            raise ValueError("Le nom d'utilisateur doit contenir au moins 3 caractères")
-        
-        # 5. Hachage sécurisé du mot de passe
-        password_hash = self._hash_password(password)
-        
-        # 6. Création de l'utilisateur
+        # 5. Création de l'utilisateur
         user = await self.user_repository.create_user(
             username=username,
             email=email,
             password_hash=password_hash
         )
         
-        return user
+        # 6. Vérifier que l'utilisateur peut s'authentifier (logique métier)
+        if not user.can_authenticate():
+            raise ValueError("Impossible de créer l'utilisateur : données invalides")
+        
+        # 7. Génération du token JWT en utilisant la logique métier de l'entité
+        token_data = user.to_jwt_payload()
+        access_token = self.jwt_service.create_access_token(data=token_data)
+        
+        return user, access_token
     
-    async def login_user(self, email: str, password: str) -> User:
+    async def login_user(self, email: str, password: str) -> tuple[User, str]:
         """
         Règle métier : Connexion d'un utilisateur
         - Vérifier que l'utilisateur existe
+        - Utiliser la logique métier de l'entité pour vérifier l'éligibilité
         - Vérifier le mot de passe
-        - Retourner l'utilisateur si authentifié
+        - Générer un token JWT
         """
         # 1. Trouver l'utilisateur par email
         user = await self.user_repository.find_by_email(email)
         if not user:
             raise ValueError("Email ou mot de passe incorrect")
         
-        # 2. Récupérer le hash du mot de passe depuis la base
+        # 2. Vérifier que l'utilisateur peut s'authentifier (logique métier)
+        if not user.can_authenticate():
+            raise ValueError("Compte utilisateur désactivé ou invalide")
+        
+        # 3. Récupérer le hash du mot de passe depuis la base
         password_hash = await self.user_repository.get_password_hash(email)
         if not password_hash:
             raise ValueError("Email ou mot de passe incorrect")
         
-        # 3. Vérifier le mot de passe
-        if not self._verify_password(password, password_hash):
+        # 4. Vérifier le mot de passe avec JWT Service
+        if not self.jwt_service.verify_password(password, password_hash):
             raise ValueError("Email ou mot de passe incorrect")
         
-        return user
+        # 5. Génération du token JWT en utilisant la logique métier de l'entité
+        token_data = user.to_jwt_payload()
+        access_token = self.jwt_service.create_access_token(data=token_data)
+        
+        return user, access_token
     
-    def _hash_password(self, password: str) -> str:
-        """Hache un mot de passe avec bcrypt"""
-        salt = bcrypt.gensalt()
-        password_hash = bcrypt.hashpw(password.encode('utf-8'), salt)
-        return password_hash.decode('utf-8')
-    
-    def _verify_password(self, password: str, password_hash: str) -> bool:
-        """Vérifie un mot de passe contre son hash"""
-        return bcrypt.checkpw(password.encode('utf-8'), password_hash.encode('utf-8')) 
+    def verify_token(self, token: str) -> Optional[dict]:
+        """
+        Vérifie un token JWT et retourne les informations utilisateur
+        """
+        return self.jwt_service.get_user_from_token(token) 
