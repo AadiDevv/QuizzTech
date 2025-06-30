@@ -3,6 +3,7 @@ from application.interfaces.user_repository_interface import UserRepositoryInter
 from domain.entities.user import User
 from domain.value_objects.email_validator import EmailValidator, create_email_validator
 from infrastructure.auth.jwt_service import JWTService
+from application.dtos.user_dtos import UserCreateDTO
 
 class AuthUseCase:
     """Use case pour l'authentification des utilisateurs avec JWT"""
@@ -50,11 +51,12 @@ class AuthUseCase:
         password_hash = self.jwt_service.hash_password(password)
         
         # 6. Création de l'utilisateur
-        user = await self.user_repository.create_user(
-            username=username,
-            email=normalized_email,
-            password_hash=password_hash
-        )
+        user_create_dto = UserCreateDTO(
+                username=username,
+                email=normalized_email,
+                password=password_hash
+            )
+        user = await self.user_repository.create_user(user_create_dto)
         
         # 7. Vérifier que l'utilisateur peut s'authentifier (logique métier)
         if not user.can_authenticate():
