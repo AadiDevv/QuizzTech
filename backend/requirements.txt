@@ -7,4 +7,6 @@ black
 isort
 pytest
 tortoise-orm[asyncpg]
+email-validator
+bcrypt
 
