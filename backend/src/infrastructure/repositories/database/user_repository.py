@@ -2,14 +2,14 @@ from domain.entities.user import User
 from infrastructure.models.tortoise_models import User as UserModel
 from application.interfaces.user_repository_interface import UserRepoInterface
 from typing import Optional
-from application.dtos.user_dto import UserCreateDTO
+from application.dtos.user_dtos import UserCreateDTO
 from tortoise.exceptions import IntegrityError
 
 
 class UserRepository(UserRepoInterface):
     """ Repository pour la gestion des utilisateurs """
 
-    async def get_user_by_id(self,user_id:str) -> Optional[User]:
+    async def find_by_id(self,user_id:str) -> Optional[User]:
         user_model = await UserModel.get_or_none(id=user_id)
         if user_model is None:
             return None
@@ -19,7 +19,8 @@ class UserRepository(UserRepoInterface):
             username=user_model.username,
         )
 
-    async def get_user_by_email(self, email: str) -> Optional[User]:
+    async def find_by_email(self, email: str) -> Optional[User]:
+        
         user_model = await UserModel.get_or_none(email=email)
         if user_model is None:
             return None
@@ -28,8 +29,22 @@ class UserRepository(UserRepoInterface):
             email=user_model.email,
             username=user_model.username,
         )
+    async def find_by_username(self, username: str) -> Optional[User]:
+            """Trouve un utilisateur par son nom d'utilisateur"""
+            user_model = await UserModel.filter(username=username).first()
+            
+            if not user_model:
+                return None
+                
+            return User(
+                id=user_model.id,
+                username=user_model.username,
+                email=user_model.email
+            )
   
     async def create_user(self,dto:UserCreateDTO) -> User:
+
+        
         try:
             user_model = await UserModel.create(
             email=dto.email,
@@ -52,3 +67,8 @@ class UserRepository(UserRepoInterface):
             email=user_model.email,
             username=user_model.username,
         )
+    async def get_password_hash(self, email: str) -> Optional[str]:
+        """Récupère le hash du mot de passe pour la vérification (méthode utilitaire)"""
+        user_model = await UserModel.filter(email=email).first()
+        return user_model.password_hash if user_model else None 
+
