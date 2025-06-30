@@ -7,38 +7,48 @@ from tortoise.exceptions import IntegrityError
 
 
 class UserRepository(UserRepoInterface):
-  """ Repository pour la gestion des utilisateurs """
+    """ Repository pour la gestion des utilisateurs """
 
-  async def get_user_by_id(self,user_id:str) -> Optional[User]:
-    user_model = await UserModel.get_or_none(id=user_id)
-    if user_model is None:
-        return None
-    return User(
-        id=user_model.id,
-        email=user_model.email,
-        username=user_model.username,
-    )
-  
-  async def create_user(self,dto:UserCreateDTO) -> User:
-    try:
-        user_model = await UserModel.create(
-        email=dto.email,
-        username=dto.username,
-        password_hash=dto.password
+    async def get_user_by_id(self,user_id:str) -> Optional[User]:
+        user_model = await UserModel.get_or_none(id=user_id)
+        if user_model is None:
+            return None
+        return User(
+            id=user_model.id,
+            email=user_model.email,
+            username=user_model.username,
         )
-        
-    except IntegrityError as e:
-        # On inspecte le message d'erreur pour voir si c'est bien l'unicité de l'email
-        if "unique constraint" in str(e).lower() and "email" in str(e).lower():
-            raise ValueError("Email déjà utilisé")
-        # On peut aussi vérifier pour username si besoin
-        elif "unique constraint" in str(e).lower() and "username" in str(e).lower():
-            raise ValueError("Nom d'utilisateur déjà utilisé")
-        # Sinon, on relance l'exception d'origine
-        raise
 
-    return User(
-      id=user_model.id,
-      email=user_model.email,
-      username=user_model.username,
-    )
+    async def get_user_by_email(self, email: str) -> Optional[User]:
+        user_model = await UserModel.get_or_none(email=email)
+        if user_model is None:
+            return None
+        return User(
+            id=user_model.id,
+            email=user_model.email,
+            username=user_model.username,
+        )
+  
+    async def create_user(self,dto:UserCreateDTO) -> User:
+        try:
+            user_model = await UserModel.create(
+            email=dto.email,
+            username=dto.username,
+            password_hash=dto.password
+            )
+            
+        except IntegrityError as e:
+            # On inspecte le message d'erreur pour voir si c'est bien l'unicité de l'email
+            if "unique constraint" in str(e).lower() and "email" in str(e).lower():
+                raise ValueError("Email déjà utilisé")
+            # On peut aussi vérifier pour username si besoin
+            elif "unique constraint" in str(e).lower() and "username" in str(e).lower():
+                raise ValueError("Nom d'utilisateur déjà utilisé")
+            # Sinon, on relance l'exception d'origine
+            raise
+
+        return User(
+            id=user_model.id,
+            email=user_model.email,
+            username=user_model.username,
+        )
