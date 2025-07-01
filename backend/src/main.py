@@ -7,14 +7,20 @@ from contextlib import asynccontextmanager
 from infrastructure.repositories.external.quizapi_repository import QuizExternalApiRepository
 from application.usecases.quiz_usecase import QuizUseCase
 from presentation.controllers.quiz_controller import QuizController
-from presentation.schemas.request_models import SubmitAnswerRequest
+
+# Injection de dépendances - Clean Architecture - TYPES
+from infrastructure.repositories.database.category_repository import TypeRepository
+from application.usecases.types_usecase import TypeUseCase
+from presentation.controllers.type_controller import TypeController
+
 
 # Injection de dépendances - Clean Architecture - AUTHENTIFICATION JWT
 from infrastructure.repositories.database.user_repository import UserRepository
 from infrastructure.auth.jwt_service import JWTService
 from application.usecases.auth_usecase import AuthUseCase
 from presentation.controllers.auth_controller import AuthController
-from presentation.schemas.request_models import RegisterRequest, LoginRequest, UserFromToken
+from application.dtos.user_dtos import UserCreateDTO, UserLoginDTO, UserFromToken, SubmitAnswerRequest
+from application.dtos.types_dtos import CategoryCreateDTO, DifficultyCreateDTO
 from presentation.middleware.auth_middleware import create_auth_dependency
 
 @asynccontextmanager
@@ -37,6 +43,12 @@ app = FastAPI(
 quiz_repository = QuizExternalApiRepository()  # Infrastructure
 quiz_usecase = QuizUseCase(quiz_repository)    # Application  
 quiz_controller = QuizController(quiz_usecase) # Presentation
+
+# TYPES - Construction des dépendances
+type_repository = TypeRepository()  # Infrastructure
+types_usecase = TypeUseCase(type_repository)    # Application  
+types_controller = TypeController(types_usecase) # Presentation
+
 
 # AUTHENTIFICATION JWT - Construction des dépendances  
 user_repository = UserRepository()                                              # Infrastructure
@@ -62,12 +74,12 @@ async def root():
     }
 
 @app.post("/users/register")
-async def register_user(request: RegisterRequest):
+async def register_user(request: UserCreateDTO):
     """Endpoint pour l'inscription d'un nouvel utilisateur"""
     return await auth_controller.register(request)
 
 @app.post("/users/login")
-async def login_user(request: LoginRequest):
+async def login_user(request: UserLoginDTO):
     """Endpoint pour la connexion d'un utilisateur"""
     return await auth_controller.login(request)
 
@@ -84,6 +96,30 @@ async def get_quiz(category: str = "Linux", difficulty: str = "Easy"):
 async def submit_answer_endpoint(quiz_id: str, request: SubmitAnswerRequest):
     """Endpoint pour soumettre une réponse à une question"""
     return await quiz_controller.submit_answer(quiz_id, request)
+
+# =============================================================================
+# ROUTES TYPES (Publiques pour l'instant)
+# =============================================================================
+
+@app.get("/types/categories")
+async def get_categories():
+    return await types_controller.get_categories()
+
+@app.get("/types/difficulties")
+async def get_difficulties():
+    return await types_controller.get_difficulties()
+
+@app.post("/types/categories")
+async def create_category(dto: CategoryCreateDTO):
+    return await types_controller.create_category(dto)
+    # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
+    # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
+
+@app.post("/types/difficulties")
+async def create_difficulty(dto: DifficultyCreateDTO):
+    return await types_controller.create_difficulty(dto)
+    # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
+    # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
 
 # =============================================================================
 # ROUTES PROTÉGÉES (Authentification JWT requise)

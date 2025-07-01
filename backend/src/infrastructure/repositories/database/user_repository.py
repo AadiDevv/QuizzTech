@@ -2,7 +2,6 @@ from domain.entities.user import User
 from infrastructure.models.tortoise_models import User as UserModel
 from application.interfaces.user_repository_interface import UserRepositoryInterface
 from typing import Optional
-from application.dtos.user_dtos import UserCreateDTO
 from tortoise.exceptions import IntegrityError
 
 
@@ -42,14 +41,16 @@ class UserRepository(UserRepositoryInterface):
                 email=user_model.email
             )
   
-    async def create_user(self,dto:UserCreateDTO) -> User:
-
-        
+    async def create_user(self, user_entity: User, password_hash: str) -> User:
+        """
+        Crée un utilisateur en base à partir d'une entité métier
+        """
         try:
             user_model = await UserModel.create(
-            email=dto.email,
-            username=dto.username,
-            password_hash=dto.password
+                email=user_entity.email,
+                username=user_entity.username,
+                password_hash=password_hash,
+                is_active=user_entity.is_active
             )
             
         except IntegrityError as e:
@@ -62,10 +63,14 @@ class UserRepository(UserRepositoryInterface):
             # Sinon, on relance l'exception d'origine
             raise
 
+        # Retourner une entité métier avec l'ID généré
         return User(
-            id=user_model.id,
-            email=user_model.email,
             username=user_model.username,
+            email=user_model.email,
+            id=user_model.id,
+            is_active=user_model.is_active,
+            created_at=user_model.created_at,
+            updated_at=user_model.updated_at
         )
     async def get_password_hash(self, email: str) -> Optional[str]:
         """Récupère le hash du mot de passe pour la vérification (méthode utilitaire)"""

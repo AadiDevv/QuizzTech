@@ -2,7 +2,7 @@ from fastapi import HTTPException, Depends, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from typing import Optional
 from infrastructure.auth.jwt_service import JWTService
-from presentation.schemas.request_models import UserFromToken
+from application.dtos.user_dtos import UserFromToken
 
 # Schéma de sécurité Bearer
 security = HTTPBearer()

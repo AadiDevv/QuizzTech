@@ -1,7 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import List, Dict, Any
 from domain.entities.user import User
-from application.dtos.user_dtos import UserCreateDTO
 from typing import Optional
 class UserRepositoryInterface(ABC):
     """
@@ -19,7 +18,7 @@ class UserRepositoryInterface(ABC):
         """Récupère un utilisateur par son email"""
         pass
     @abstractmethod
-    async def create_user(self, dto: UserCreateDTO) -> User:
+    async def create_user(self, user_entity: User, password_hash: str) -> User:
         """Crée un nouvel utilisateur en base de données"""
         pass
 
