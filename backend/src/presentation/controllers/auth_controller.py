@@ -15,15 +15,8 @@ class AuthController:
         Retourne un token JWT
         """
         try:
-            # Création du DTO à partir de la requête
-            user_create_dto = UserCreateDTO(
-                username=request.username,
-                email=request.email,
-                password=request.password
-            )
-            
             # Appel du use case métier qui retourne user + token
-            user, access_token = await self.auth_usecase.register_user(dto=user_create_dto)
+            user, access_token = await self.auth_usecase.register_user(request)
             
             # Conversion vers le schéma de réponse utilisateur
             user_response = UserReadDTO(
@@ -47,20 +40,15 @@ class AuthController:
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Erreur serveur lors de l'inscription: {str(e)}")
     
-    async def login(self, request: UserLoginDTO) -> TokenResponse:
+    async def login(self, user_login_dto: UserLoginDTO) -> TokenResponse:
         """
         Endpoint pour la connexion d'un utilisateur
         Retourne un token JWT
         """
-        try:
-            # Création du DTO à partir de la requête
-            user_login_dto = UserLoginDTO(
-                email=request.email,
-                password=request.password
-            )
+        try:            
             
             # Appel du use case métier qui retourne user + token
-            user, access_token = await self.auth_usecase.login_user(dto=user_login_dto)
+            user, access_token = await self.auth_usecase.login_user(user_login_dto)
             
             # Conversion vers le schéma de réponse utilisateur
             user_response = UserReadDTO(

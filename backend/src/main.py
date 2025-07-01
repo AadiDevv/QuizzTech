@@ -8,6 +8,11 @@ from infrastructure.repositories.external.quizapi_repository import QuizExternal
 from application.usecases.quiz_usecase import QuizUseCase
 from presentation.controllers.quiz_controller import QuizController
 
+# Injection de dépendances - Clean Architecture - TYPES
+from infrastructure.repositories.database.category_repository import TypeRepository
+from application.usecases.types_usecase import TypeUseCase
+from presentation.controllers.type_controller import TypeController
+
 
 # Injection de dépendances - Clean Architecture - AUTHENTIFICATION JWT
 from infrastructure.repositories.database.user_repository import UserRepository
@@ -37,6 +42,12 @@ app = FastAPI(
 quiz_repository = QuizExternalApiRepository()  # Infrastructure
 quiz_usecase = QuizUseCase(quiz_repository)    # Application  
 quiz_controller = QuizController(quiz_usecase) # Presentation
+
+# TYPES - Construction des dépendances
+type_repository = TypeRepository()  # Infrastructure
+types_usecase = TypeUseCase(type_repository)    # Application  
+types_controller = TypeController(types_usecase) # Presentation
+
 
 # AUTHENTIFICATION JWT - Construction des dépendances  
 user_repository = UserRepository()                                              # Infrastructure
@@ -84,6 +95,18 @@ async def get_quiz(category: str = "Linux", difficulty: str = "Easy"):
 async def submit_answer_endpoint(quiz_id: str, request: SubmitAnswerRequest):
     """Endpoint pour soumettre une réponse à une question"""
     return await quiz_controller.submit_answer(quiz_id, request)
+
+# =============================================================================
+# ROUTES TYPES (Publiques pour l'instant)
+# =============================================================================
+
+@app.get("/types/categories")
+async def get_categories():
+    return await types_controller.get_categories()
+
+@app.get("/types/difficulties")
+async def get_difficulties():
+    return await types_controller.get_difficulties()
 
 # =============================================================================
 # ROUTES PROTÉGÉES (Authentification JWT requise)
