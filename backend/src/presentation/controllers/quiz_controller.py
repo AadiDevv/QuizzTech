@@ -1,7 +1,7 @@
 # presentation/controllers/quiz_controller.py
 from fastapi import HTTPException
 from application.usecases.quiz_usecase import QuizUseCase
-from presentation.schemas.request_models import  SubmitAnswerRequest
+from application.dtos.user_dtos import SubmitAnswerRequest
 
 class QuizController:
     def __init__(self, quiz_usecase: QuizUseCase):

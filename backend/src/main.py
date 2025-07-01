@@ -7,14 +7,14 @@ from contextlib import asynccontextmanager
 from infrastructure.repositories.external.quizapi_repository import QuizExternalApiRepository
 from application.usecases.quiz_usecase import QuizUseCase
 from presentation.controllers.quiz_controller import QuizController
-from presentation.schemas.request_models import SubmitAnswerRequest
+
 
 # Injection de dépendances - Clean Architecture - AUTHENTIFICATION JWT
 from infrastructure.repositories.database.user_repository import UserRepository
 from infrastructure.auth.jwt_service import JWTService
 from application.usecases.auth_usecase import AuthUseCase
 from presentation.controllers.auth_controller import AuthController
-from presentation.schemas.request_models import RegisterRequest, LoginRequest, UserFromToken
+from application.dtos.user_dtos import RegisterRequest, LoginRequest, UserFromToken, SubmitAnswerRequest
 from presentation.middleware.auth_middleware import create_auth_dependency
 
 @asynccontextmanager

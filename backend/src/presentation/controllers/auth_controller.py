@@ -1,6 +1,6 @@
 from fastapi import HTTPException
 from application.usecases.auth_usecase import AuthUseCase
-from presentation.schemas.request_models import RegisterRequest, LoginRequest, UserResponse, TokenResponse
+from application.dtos.user_dtos import UserCreateDTO, UserLoginDTO, RegisterRequest, LoginRequest, UserResponse, TokenResponse
 from datetime import datetime
 
 class AuthController:
@@ -15,12 +15,15 @@ class AuthController:
         Retourne un token JWT
         """
         try:
-            # Appel du use case métier qui retourne user + token
-            user, access_token = await self.auth_usecase.register_user(
+            # Création du DTO à partir de la requête
+            user_create_dto = UserCreateDTO(
                 username=request.username,
                 email=request.email,
                 password=request.password
             )
+            
+            # Appel du use case métier qui retourne user + token
+            user, access_token = await self.auth_usecase.register_user(dto=user_create_dto)
             
             # Conversion vers le schéma de réponse utilisateur
             user_response = UserResponse(
@@ -50,11 +53,14 @@ class AuthController:
         Retourne un token JWT
         """
         try:
-            # Appel du use case métier qui retourne user + token
-            user, access_token = await self.auth_usecase.login_user(
+            # Création du DTO à partir de la requête
+            user_login_dto = UserLoginDTO(
                 email=request.email,
                 password=request.password
             )
+            
+            # Appel du use case métier qui retourne user + token
+            user, access_token = await self.auth_usecase.login_user(dto=user_login_dto)
             
             # Conversion vers le schéma de réponse utilisateur
             user_response = UserResponse(

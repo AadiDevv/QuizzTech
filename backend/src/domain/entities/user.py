@@ -6,9 +6,9 @@ from .types import Category, Difficulty, Level
 @dataclass
 class User:
     """Entité User avec logique métier d'authentification"""
-    id: int
     username: str
     email: str
+    id: Optional[int] = None
     is_active: bool = True
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
