@@ -1,5 +1,5 @@
 from application.usecases.types_usecase import TypeUseCase
-from application.dtos.types_dtos import CategoryCreateDTO
+from application.dtos.types_dtos import CategoryCreateDTO, DifficultyCreateDTO
 
 class TypeController:
     def __init__(self, types_usecase: TypeUseCase):
@@ -14,3 +14,6 @@ class TypeController:
     async def create_category(self, dto: CategoryCreateDTO):
         return await self.types_usecase.create_category(dto)
         # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
+
+    async def create_difficulty(self, dto: DifficultyCreateDTO):
+        return await self.types_usecase.create_difficulty(dto)

@@ -29,3 +29,8 @@ class ITypeRepository(ABC):
     async def diff_find_by_id(self, difficulty_id: int) -> Optional[Difficulty]:
         """Récupère une difficulté par son ID"""
         pass
+    
+    @abstractmethod
+    async def diff_create_difficulty(self, difficulty: Difficulty) -> Difficulty:
+        """Crée une nouvelle difficulté"""
+        pass

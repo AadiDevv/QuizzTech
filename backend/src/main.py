@@ -20,6 +20,7 @@ from infrastructure.auth.jwt_service import JWTService
 from application.usecases.auth_usecase import AuthUseCase
 from presentation.controllers.auth_controller import AuthController
 from application.dtos.user_dtos import UserCreateDTO, UserLoginDTO, UserFromToken, SubmitAnswerRequest
+from application.dtos.types_dtos import CategoryCreateDTO, DifficultyCreateDTO
 from presentation.middleware.auth_middleware import create_auth_dependency
 
 @asynccontextmanager
@@ -107,6 +108,18 @@ async def get_categories():
 @app.get("/types/difficulties")
 async def get_difficulties():
     return await types_controller.get_difficulties()
+
+@app.post("/types/categories")
+async def create_category(dto: CategoryCreateDTO):
+    return await types_controller.create_category(dto)
+    # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
+    # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
+
+@app.post("/types/difficulties")
+async def create_difficulty(dto: DifficultyCreateDTO):
+    return await types_controller.create_difficulty(dto)
+    # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
+    # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
 
 # =============================================================================
 # ROUTES PROTÉGÉES (Authentification JWT requise)

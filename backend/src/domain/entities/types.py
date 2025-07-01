@@ -1,13 +1,16 @@
 from dataclasses import dataclass
+from typing import Optional
 
 @dataclass
 class Category:
-    id: int | None 
+    id: Optional[int] 
     name: str
+    source: str
+    external_id: Optional[int]
 
 @dataclass
 class Difficulty:
-    id: int | None 
+    id: Optional[int] 
     name: str
     xp_factor: float
 
