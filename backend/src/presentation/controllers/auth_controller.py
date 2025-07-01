@@ -1,6 +1,6 @@
 from fastapi import HTTPException
 from application.usecases.auth_usecase import AuthUseCase
-from application.dtos.user_dtos import UserCreateDTO, UserLoginDTO, RegisterRequest, LoginRequest, UserResponse, TokenResponse
+from application.dtos.user_dtos import UserCreateDTO, UserLoginDTO, UserReadDTO, TokenResponse,UserReadDTO
 from datetime import datetime
 
 class AuthController:
@@ -9,7 +9,7 @@ class AuthController:
     def __init__(self, auth_usecase: AuthUseCase):
         self.auth_usecase = auth_usecase
     
-    async def register(self, request: RegisterRequest) -> TokenResponse:
+    async def register(self, request: UserCreateDTO) -> TokenResponse:
         """
         Endpoint pour l'inscription d'un nouvel utilisateur
         Retourne un token JWT
@@ -26,7 +26,7 @@ class AuthController:
             user, access_token = await self.auth_usecase.register_user(dto=user_create_dto)
             
             # Conversion vers le schéma de réponse utilisateur
-            user_response = UserResponse(
+            user_response = UserReadDTO(
                 id=user.id,
                 username=user.username,
                 email=user.email,
@@ -47,7 +47,7 @@ class AuthController:
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Erreur serveur lors de l'inscription: {str(e)}")
     
-    async def login(self, request: LoginRequest) -> TokenResponse:
+    async def login(self, request: UserLoginDTO) -> TokenResponse:
         """
         Endpoint pour la connexion d'un utilisateur
         Retourne un token JWT
@@ -63,7 +63,7 @@ class AuthController:
             user, access_token = await self.auth_usecase.login_user(dto=user_login_dto)
             
             # Conversion vers le schéma de réponse utilisateur
-            user_response = UserResponse(
+            user_response = UserReadDTO(
                 id=user.id,
                 username=user.username,
                 email=user.email,

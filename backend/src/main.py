@@ -14,7 +14,7 @@ from infrastructure.repositories.database.user_repository import UserRepository
 from infrastructure.auth.jwt_service import JWTService
 from application.usecases.auth_usecase import AuthUseCase
 from presentation.controllers.auth_controller import AuthController
-from application.dtos.user_dtos import RegisterRequest, LoginRequest, UserFromToken, SubmitAnswerRequest
+from application.dtos.user_dtos import UserCreateDTO, UserLoginDTO, UserFromToken, SubmitAnswerRequest
 from presentation.middleware.auth_middleware import create_auth_dependency
 
 @asynccontextmanager
@@ -62,12 +62,12 @@ async def root():
     }
 
 @app.post("/users/register")
-async def register_user(request: RegisterRequest):
+async def register_user(request: UserCreateDTO):
     """Endpoint pour l'inscription d'un nouvel utilisateur"""
     return await auth_controller.register(request)
 
 @app.post("/users/login")
-async def login_user(request: LoginRequest):
+async def login_user(request: UserLoginDTO):
     """Endpoint pour la connexion d'un utilisateur"""
     return await auth_controller.login(request)
 

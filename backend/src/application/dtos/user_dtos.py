@@ -14,27 +14,6 @@ class UserCreateDTO(BaseModel):
     email: EmailStr
     password: str  # Mot de passe en clair, à hasher avant stockage
 
-class UserLoginDTO(BaseModel):
-    email: EmailStr
-    password: str
-
-class UserReadDTO(BaseModel):
-    id: Optional[int]
-    username: str
-    email: EmailStr
-    is_active: bool = True
-    created_at: Optional[str] = None
-
-# =============================================================================
-# Schemas pour les requêtes/réponses HTTP (FastAPI)
-# =============================================================================
-
-class RegisterRequest(BaseModel):
-    """Schéma pour l'inscription d'un nouvel utilisateur"""
-    username: str
-    email: EmailStr
-    password: str
-    
     class Config:
         json_schema_extra = {
             "example": {
@@ -44,11 +23,10 @@ class RegisterRequest(BaseModel):
             }
         }
 
-class LoginRequest(BaseModel):
-    """Schéma pour la connexion d'un utilisateur"""
+class UserLoginDTO(BaseModel):
     email: EmailStr
     password: str
-    
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -57,14 +35,13 @@ class LoginRequest(BaseModel):
             }
         }
 
-class UserResponse(BaseModel):
-    """Schéma de réponse utilisateur (sans mot de passe)"""
+class UserReadDTO(BaseModel):
     id: Optional[int]
     username: str
-    email: str
-    is_active: bool
-    created_at: str
-    
+    email: EmailStr
+    is_active: bool = True
+    created_at: Optional[str] = None
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -74,14 +51,19 @@ class UserResponse(BaseModel):
                 "is_active": True,
                 "created_at": "2024-01-15T10:30:00"
             }
-        }
+    }
+
+# =============================================================================
+# Schemas pour les requêtes/réponses HTTP (FastAPI)
+# =============================================================================
+
 
 class TokenResponse(BaseModel):
     """Schéma de réponse avec token JWT"""
     access_token: str
     token_type: str
     expires_in: int  # en secondes
-    user: UserResponse
+    user: UserReadDTO
     
     class Config:
         json_schema_extra = {
