@@ -1,5 +1,5 @@
 from tortoise import Tortoise
-import os               
+import os
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -10,9 +10,10 @@ async def init_db():
 
     await Tortoise.init(
         db_url=os.getenv("DB_URL"),
-        modules={"models": ["infrastructure.models.tortoise_models"]}
+        modules={"models": ["infrastructure.models.tortoise_models"]},
     )
     await Tortoise.generate_schemas()
+
 
 async def close_db():
     """Fermeture propre"""
