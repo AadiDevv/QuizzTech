@@ -102,7 +102,7 @@ class UserQuizAttempt(Model):
     difficulty = fields.ForeignKeyField("models.Difficulty", related_name="attempts")
     # Metadata
     correct_answers = fields.IntField(default=0)
-    time_taken_seconds = fields.IntField()
+    time_taken_seconds = fields.FloatField()
     xp_earned = fields.FloatField(default=0)
     attempted_at = fields.DatetimeField(auto_now_add=True)
 
@@ -149,7 +149,7 @@ class UserBestScores(Model):
     difficulty = fields.ForeignKeyField("models.Difficulty")
 
     correct_answers = fields.IntField()
-    time_taken = fields.IntField()  # en secondes
+    time_taken = fields.FloatField()  # en secondes
     achieved_at = fields.DatetimeField(auto_now=True)
 
     class Meta:

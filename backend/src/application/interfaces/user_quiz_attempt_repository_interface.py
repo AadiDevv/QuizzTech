@@ -4,8 +4,13 @@ from domain.entities.user import UserQuizAttempt
 
 class IUserQuizAttemptRepository(ABC):
     @abstractmethod
-    async def find_all(self) -> List[UserQuizAttempt]:
+    async def create_user_quiz_attempt(self, quiz_attempt: UserQuizAttempt) -> UserQuizAttempt:
         """Récupère tous les essais de quiz"""
         pass
     
-    @abstractmethod
+    @abstractmethod 
+    async def find(self, **filters) -> List[UserQuizAttempt]:
+        """Récupère tous les essais de quiz"""
+        pass
+    
+ 

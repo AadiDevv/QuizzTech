@@ -90,6 +90,45 @@ class UserStats:
             return "Moyen"
         else:
             return "À améliorer"
+    
+    def add_quiz_attempt(self, attempt: 'UserQuizAttempt', total_questions_in_quiz: int) -> 'UserStats':
+        """Ajoute les résultats d'un quiz attempt aux stats (logique métier)"""
+        # Incrémenter les compteurs
+        new_total_quizzes = self.total_quizzes + 1
+        new_total_questions = self.total_questions + total_questions_in_quiz
+        new_total_correct_answers = self.total_correct_answers + attempt.correct_answers
+        new_total_xp = self.total_xp + attempt.xp_earned
+        new_total_time_spent = self.total_time_spent + int(attempt.time_taken_seconds)
+        
+        # Créer une nouvelle instance avec les stats mises à jour
+        return UserStats(
+            id=self.id,
+            user=self.user,
+            category=self.category,
+            difficulty=self.difficulty,
+            total_quizzes=new_total_quizzes,
+            total_questions=new_total_questions,
+            total_correct_answers=new_total_correct_answers,
+            total_xp=new_total_xp,
+            level=self.level,  # Le niveau sera recalculé dans le use case
+            total_time_spent=new_total_time_spent
+        )
+    
+    @staticmethod
+    def create_new_stats(user: User, category: Category, difficulty: Difficulty, level: Level, attempt: 'UserQuizAttempt', total_questions_in_quiz: int) -> 'UserStats':
+        """Crée de nouvelles stats à partir d'un premier attempt (logique métier)"""
+        return UserStats(
+            id=0,  # Sera généré par la DB
+            user=user,
+            category=category,
+            difficulty=difficulty,
+            total_quizzes=1,
+            total_questions=total_questions_in_quiz,
+            total_correct_answers=attempt.correct_answers,
+            total_xp=attempt.xp_earned,
+            level=level,
+            total_time_spent=int(attempt.time_taken_seconds)
+        )
 
 
 @dataclass
@@ -104,6 +143,6 @@ class UserQuizAttempt:
     difficulty: Difficulty
     # Metadata
     correct_answers: int
-    time_taken_seconds: int
+    time_taken_seconds: float
     xp_earned: float
     attempted_at: datetime

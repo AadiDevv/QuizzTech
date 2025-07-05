@@ -1,5 +1,6 @@
 #Interface
 from application.interfaces.user_quiz_attempt_repository_interface import IUserQuizAttemptRepository
+
 #Model
 from infrastructure.models.tortoise_models import UserQuizAttempt as UserQuizAttemptModel
 #Entity

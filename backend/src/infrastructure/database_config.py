@@ -18,3 +18,15 @@ async def init_db():
 async def close_db():
     """Fermeture propre"""
     await Tortoise.close_connections()
+
+
+# Configuration pour Aerich
+TORTOISE_ORM = {
+    "connections": {"default": os.getenv("DB_URL", "sqlite://db.sqlite3")},
+    "apps": {
+        "models": {
+            "models": ["src.infrastructure.models.tortoise_models", "aerich.models"],
+            "default_connection": "default",
+        },
+    },
+}
