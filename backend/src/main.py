@@ -15,12 +15,20 @@ from infrastructure.repositories.database.category_repository import TypeReposit
 from application.usecases.types_usecase import TypeUseCase
 from presentation.controllers.type_controller import TypeController
 
-
 # Injection de dépendances - Clean Architecture - AUTHENTIFICATION JWT
 from infrastructure.repositories.database.user_repository import UserRepository
 from infrastructure.auth.jwt_service import JWTService
 from application.usecases.auth_usecase import AuthUseCase
 from presentation.controllers.auth_controller import AuthController
+
+# Injection de dépendances - Clean Architecture - USER ATTEMPTS
+from infrastructure.repositories.database.user_quiz_attempt_repository import UserQuizAttemptRepository
+from infrastructure.repositories.database.user_stats_repository import UserStatsRepository
+from infrastructure.repositories.database.level_repository import LevelRepository
+from application.usecases.userAttempt_usecase import UserAttemptUseCase
+from presentation.controllers.user_attempt_controller import UserAttemptController
+
+# DTOs
 from application.dtos.user_dtos import (
     UserCreateDTO,
     UserLoginDTO,
@@ -28,7 +36,11 @@ from application.dtos.user_dtos import (
     SubmitAnswerRequest,
 )
 from application.dtos.types_dtos import CategoryCreateDTO, DifficultyCreateDTO
+from application.dtos.userQuizAttempt_dots import UserQuizAttemptCreateDTO, UserQuizAttemptResponseDTO
 from presentation.middleware.auth_middleware import create_auth_dependency
+
+# Type hints
+from typing import List, Optional
 
 
 @asynccontextmanager
@@ -58,7 +70,6 @@ type_repository = TypeRepository()  # Infrastructure
 types_usecase = TypeUseCase(type_repository)  # Application
 types_controller = TypeController(types_usecase)  # Presentation
 
-
 # AUTHENTIFICATION JWT - Construction des dépendances
 user_repository = UserRepository()  # Infrastructure
 jwt_service = JWTService()  # Infrastructure - Sécurité
@@ -66,6 +77,19 @@ auth_usecase = AuthUseCase(
     user_repository, jwt_service, "standard"
 )  # Application - Validation email standard
 auth_controller = AuthController(auth_usecase)  # Presentation
+
+# USER ATTEMPTS - Construction des dépendances
+quiz_attempt_repository = UserQuizAttemptRepository()  # Infrastructure
+level_repository = LevelRepository()  # Infrastructure
+user_stats_repository = UserStatsRepository(level_repository)  # Infrastructure
+user_attempt_usecase = UserAttemptUseCase(
+    quiz_attempt_repo=quiz_attempt_repository,
+    user_stats_repo=user_stats_repository,
+    user_repo=user_repository,
+    type_repo=type_repository,
+    level_repo=level_repository
+)  # Application
+user_attempt_controller = UserAttemptController(user_attempt_usecase)  # Presentation
 
 # MIDDLEWARE D'AUTHENTIFICATION - Création des dépendances
 get_current_user, get_current_user_optional = create_auth_dependency(jwt_service)
@@ -130,16 +154,16 @@ async def get_difficulties():
     return await types_controller.get_difficulties()
 
 
-@app.post("/types/categories")
-async def create_category(dto: CategoryCreateDTO):
-    return await types_controller.create_category(dto)
+# @app.post("/types/categories")
+# async def create_category(dto: CategoryCreateDTO):
+#     return await types_controller.create_category(dto)
     # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
     # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
 
 
-@app.post("/types/difficulties")
-async def create_difficulty(dto: DifficultyCreateDTO):
-    return await types_controller.create_difficulty(dto)
+# @app.post("/types/difficulties")
+# async def create_difficulty(dto: DifficultyCreateDTO):
+#     return await types_controller.create_difficulty(dto)
     # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
     # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
 
@@ -175,3 +199,41 @@ async def protected_test(current_user: UserFromToken = Depends(get_current_user)
         "user_id": current_user.user_id,
         "token_valid": True,
     }
+
+
+# =============================================================================
+# ROUTES USER ATTEMPTS (Authentification JWT requise)
+# =============================================================================
+
+
+@app.post("/user-attempts")
+async def create_user_attempt(
+    dto: UserQuizAttemptCreateDTO,
+    total_questions: int = 15,
+    current_user: UserFromToken = Depends(get_current_user)
+) -> UserQuizAttemptResponseDTO:
+    """
+    Endpoint pour créer une nouvelle tentative de quiz
+    L'utilisateur doit être authentifié
+    """
+    # Vérifier que l'utilisateur crée une tentative pour lui-même
+    if dto.user_id != current_user.user_id:
+        from fastapi import HTTPException, status
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Vous ne pouvez créer des tentatives que pour votre propre compte"
+        )
+    
+    return await user_attempt_controller.create_user_attempt(dto, total_questions)
+
+
+@app.get("/user-attempts/my-attempts")
+async def get_my_attempts(
+    category_id: Optional[int] = None,
+    current_user: UserFromToken = Depends(get_current_user)
+) -> List[UserQuizAttemptResponseDTO]:
+    """
+    Endpoint pour récupérer les tentatives de l'utilisateur connecté
+    Filtre optionnel par catégorie
+    """
+    return await user_attempt_controller.get_user_attempts(current_user.user_id, category_id)
