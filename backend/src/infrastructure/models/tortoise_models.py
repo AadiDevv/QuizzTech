@@ -6,22 +6,25 @@ from enum import Enum
 # ENUMS SIMPLES
 # =============================================================================
 
+
 class QuizSource(str, Enum):
     EXTERNAL_API = "external_api"  # quizapi.io
-    CUSTOM = "custom"              # Vos quiz métiers
+    CUSTOM = "custom"  # Vos quiz métiers
 
 
 # =============================================================================
 # GESTION UTILISATEUR
 # =============================================================================
 
+
 class User(Model):
     """Utilisateur candidat"""
+
     id = fields.IntField(pk=True)
     email = fields.CharField(max_length=255, unique=True)
     username = fields.CharField(max_length=100, unique=True)
     password_hash = fields.CharField(max_length=255)
-    
+
     # Métadonnées
     created_at = fields.DatetimeField(auto_now_add=True)
     updated_at = fields.DatetimeField(auto_now=True)
@@ -30,114 +33,139 @@ class User(Model):
     class Meta:
         table = "users"
 
+
 # =============================================================================
-# TABLE OUTILS - 
+# TABLE OUTILS -
 # =============================================================================
 
+
 class Category(Model):
-    """Categories """
+    """Categories"""
+
     id = fields.IntField(pk=True)
     name = fields.CharField(max_length=100)  # "Linux", "Docker", etc.
-    
+
     # Pour différencier nos catégories custom des externes
-    source = fields.CharEnumField(QuizSource)  
+    source = fields.CharEnumField(QuizSource)
     external_id = fields.IntField(null=True)  # ID de l'API externe si applicable
-    
+
     class Meta:
         table = "categories"
+
+
 class Difficulty(Model):
-    """Difficultés """
+    """Difficultés"""
+
     id = fields.IntField(pk=True)
     name = fields.CharField(max_length=100)  # "Easy", "Medium", "Hard"
     xp_factor = fields.FloatField()
-    
+
     class Meta:
         table = "difficulties"
-#---
+
+
+# ---
 class Level(Model):
     """Niveaux de xp"""
+
     id = fields.IntField(pk=True)
     name = fields.CharField(max_length=100)
     min_xp = fields.IntField()
     max_xp = fields.IntField()
-    
+
     class Meta:
         table = "levels"
+
+
 class Badge(Model):
     """Badges"""
+
     id = fields.IntField(pk=True)
     name = fields.CharField(max_length=100)
     description = fields.TextField()
     image_url = fields.CharField(max_length=255)
 
+
 # =============================================================================
 # PROGRESSION UTILISATEUR SIMPLE
 # =============================================================================
 
+
 class UserQuizAttempt(Model):
     """Tentatives de quiz par utilisateur"""
+
     id = fields.IntField(pk=True)
     user = fields.ForeignKeyField("models.User", related_name="attempts")
-    
+
     # Quiz info
     category = fields.ForeignKeyField("models.Category", related_name="attempts")
     difficulty = fields.ForeignKeyField("models.Difficulty", related_name="attempts")
     # Metadata
     correct_answers = fields.IntField(default=0)
-    time_taken_seconds = fields.IntField()
+    time_taken_seconds = fields.FloatField()
     xp_earned = fields.FloatField(default=0)
     attempted_at = fields.DatetimeField(auto_now_add=True)
-    
+
     class Meta:
         table = "user_quiz_attempts"
 
+
 class UserStats(Model):
     """Stats par catégorie pour le dashboard"""
+
     id = fields.IntField(pk=True)
     user = fields.ForeignKeyField("models.User", related_name="user_stats")
     category = fields.ForeignKeyField("models.Category", related_name="user_stats")
     difficulty = fields.ForeignKeyField("models.Difficulty", related_name="user_stats")
-    
+
     # Stats basiques
     total_quizzes = fields.IntField(default=0)
-    total_questions = fields.IntField(default=0) # immaginons que les quizz n'ont pas tous les memes nb de questions
-    total_correct_answers = fields.IntField(default=0) # Pour le ratio  total_correct_answers / total_questions
-    #ratio_correct_answers = fields.FloatField(default=0) -> sera calculé dans le domaine (metier pure de l'entité)
-    #---
-    total_xp = fields.FloatField(default=0) 
+    total_questions = fields.IntField(
+        default=0
+    )  # immaginons que les quizz n'ont pas tous les memes nb de questions
+    total_correct_answers = fields.IntField(
+        default=0
+    )  # Pour le ratio  total_correct_answers / total_questions
+    # ratio_correct_answers = fields.FloatField(default=0) -> sera calculé dans le domaine (metier pure de l'entité)
+    # ---
+    total_xp = fields.FloatField(default=0)
     level = fields.ForeignKeyField("models.Level", related_name="user_stats")
-    #---
-    #average_time_taken = fields.FloatField(default=0) -> sera calculé dans le domaine (metier pure de l'entité)
-    total_time_spent = fields.IntField(default=0) # Pour le temps moyen de réponse
-    #---
+    # ---
+    # average_time_taken = fields.FloatField(default=0) -> sera calculé dans le domaine (metier pure de l'entité)
+    total_time_spent = fields.IntField(default=0)  # Pour le temps moyen de réponse
+    # ---
     last_attempted_at = fields.DatetimeField(auto_now=True)
-    #---
+    # ---
     updated_at = fields.DatetimeField(auto_now=True)
-    
+
     class Meta:
         table = "user_category_stats"
         unique_together = [("user", "category", "difficulty")]
+
 
 class UserBestScores(Model):
     user = fields.ForeignKeyField("models.User", related_name="best_scores")
     category = fields.ForeignKeyField("models.Category")
     difficulty = fields.ForeignKeyField("models.Difficulty")
-    
+
     correct_answers = fields.IntField()
-    time_taken = fields.IntField()  # en secondes
+    time_taken = fields.FloatField()  # en secondes
     achieved_at = fields.DatetimeField(auto_now=True)
-    
+
     class Meta:
         table = "user_best_scores"
         unique_together = [("user", "category", "difficulty")]
+
+
 class UserBadges(Model):
     user = fields.ForeignKeyField("models.User", related_name="badges")
     badge = fields.ForeignKeyField("models.Badge")
     achieved_at = fields.DatetimeField(auto_now=True)
-    
+
     class Meta:
         table = "user_badges"
+
+
 # =============================================================================
 # EXEMPLE NOUVELLE TABLE
 # =============================================================================
-

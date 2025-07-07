@@ -3,53 +3,53 @@ from datetime import datetime
 from typing import Optional
 from .types import Category, Difficulty, Level
 
+
 @dataclass
 class User:
     """Entité User avec logique métier d'authentification"""
+
     username: str
     email: str
     id: Optional[int] = None
     is_active: bool = True
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
-    
+
     def is_valid_email(self) -> bool:
         """Vérifie si l'email a un format valide (logique métier)"""
         return "@" in self.email and "." in self.email.split("@")[1]
-    
+
     def is_username_valid(self) -> bool:
         """Vérifie si le username respecte les règles métier"""
         return len(self.username) >= 3 and self.username.replace("_", "").isalnum()
-    
+
     def can_authenticate(self) -> bool:
         """Vérifie si l'utilisateur peut s'authentifier"""
         return self.is_active and self.is_valid_email() and self.is_username_valid()
-    
+
     def get_display_name(self) -> str:
         """Retourne le nom d'affichage formaté"""
         return self.username.capitalize()
-    
+
     def to_jwt_payload(self) -> dict:
         """Génère le payload JWT pour cet utilisateur (logique métier)"""
-        return {
-            "sub": str(self.id),
-            "email": self.email,
-            "username": self.username
-        }
-    
+        return {"sub": str(self.id), "email": self.email, "username": self.username}
+
     @staticmethod
     def validate_password(password: str) -> bool:
         """Valide un mot de passe selon les règles métier"""
         return len(password) >= 6
-    
+
     @staticmethod
     def validate_username(username: str) -> bool:
         """Valide un nom d'utilisateur selon les règles métier"""
         return len(username) >= 3 and username.replace("_", "").isalnum()
 
+
 @dataclass
 class UserStats:
     """Entité pour les statistiques détaillées par catégorie/difficulté"""
+
     id: int
     user: User
     category: Category
@@ -65,7 +65,7 @@ class UserStats:
         """Ratio de bonnes réponses sur le total de questions."""
         if self.total_questions == 0:
             return 0.0
-        return (self.total_correct_answers / self.total_questions) * 100 # pourcentage
+        return (self.total_correct_answers / self.total_questions) * 100  # pourcentage
 
     def average_time_per_quiz(self) -> float:
         """Temps moyen passé par quiz."""
@@ -78,7 +78,7 @@ class UserStats:
         if self.total_questions == 0:
             return 0.0
         return self.total_time_spent / self.total_questions
-    
+
     def performance_rating(self) -> str:
         """Évalue la performance de l'utilisateur"""
         success_rate = self.ratio_correct_answers()
@@ -90,6 +90,59 @@ class UserStats:
             return "Moyen"
         else:
             return "À améliorer"
+    
+    def add_quiz_attempt(self, attempt: 'UserQuizAttempt', total_questions_in_quiz: int) -> 'UserStats':
+        """Ajoute les résultats d'un quiz attempt aux stats (logique métier)"""
+        # Incrémenter les compteurs
+        new_total_quizzes = self.total_quizzes + 1
+        new_total_questions = self.total_questions + total_questions_in_quiz
+        new_total_correct_answers = self.total_correct_answers + attempt.correct_answers
+        new_total_xp = self.total_xp + attempt.xp_earned
+        new_total_time_spent = self.total_time_spent + int(attempt.time_taken_seconds)
+        
+        # Créer une nouvelle instance avec les stats mises à jour
+        return UserStats(
+            id=self.id,
+            user=self.user,
+            category=self.category,
+            difficulty=self.difficulty,
+            total_quizzes=new_total_quizzes,
+            total_questions=new_total_questions,
+            total_correct_answers=new_total_correct_answers,
+            total_xp=new_total_xp,
+            level=self.level,  # Le niveau sera recalculé dans le use case
+            total_time_spent=new_total_time_spent
+        )
+    
+    @staticmethod
+    def create_new_stats(user: User, category: Category, difficulty: Difficulty, level: Level, attempt: 'UserQuizAttempt', total_questions_in_quiz: int) -> 'UserStats':
+        """Crée de nouvelles stats à partir d'un premier attempt (logique métier)"""
+        return UserStats(
+            id=0,  # Sera généré par la DB
+            user=user,
+            category=category,
+            difficulty=difficulty,
+            total_quizzes=1,
+            total_questions=total_questions_in_quiz,
+            total_correct_answers=attempt.correct_answers,
+            total_xp=attempt.xp_earned,
+            level=level,
+            total_time_spent=int(attempt.time_taken_seconds)
+        )
 
 
+@dataclass
+class UserQuizAttempt:
+    """Entité pour les essais de quiz"""
 
+    id: int
+    user: User
+
+    # Quiz info
+    category: Category
+    difficulty: Difficulty
+    # Metadata
+    correct_answers: int
+    time_taken_seconds: float
+    xp_earned: float
+    attempted_at: datetime

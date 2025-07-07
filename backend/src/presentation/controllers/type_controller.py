@@ -1,12 +1,14 @@
 from application.usecases.types_usecase import TypeUseCase
 from application.dtos.types_dtos import CategoryCreateDTO, DifficultyCreateDTO
 
+
 class TypeController:
     def __init__(self, types_usecase: TypeUseCase):
         self.types_usecase = types_usecase
 
     async def get_categories(self):
         return await self.types_usecase.get_categories()
+
     async def get_difficulties(self):
         return await self.types_usecase.get_difficulties()
 
