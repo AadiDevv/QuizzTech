@@ -115,8 +115,8 @@ class UserStats(Model):
 
     id = fields.IntField(pk=True)
     user = fields.ForeignKeyField("models.User", related_name="user_stats")
-    category = fields.ForeignKeyField("models.Category", related_name="user_stats")
-    difficulty = fields.ForeignKeyField("models.Difficulty", related_name="user_stats")
+    category = fields.ForeignKeyField("models.Category", related_name="user_stats", null=True)
+    difficulty = fields.ForeignKeyField("models.Difficulty", related_name="user_stats", null=True)
 
     # Stats basiques
     total_quizzes = fields.IntField(default=0)
@@ -139,9 +139,7 @@ class UserStats(Model):
     updated_at = fields.DatetimeField(auto_now=True)
 
     class Meta:
-        table = "user_category_stats"
-        unique_together = [("user", "category", "difficulty")]
-
+        table = "user_stats"
 
 class UserBestScores(Model):
     user = fields.ForeignKeyField("models.User", related_name="best_scores")

@@ -1,25 +1,41 @@
-#Interface
-from application.interfaces.user_quiz_attempt_repository_interface import IUserQuizAttemptRepository
+# Interface
+from application.interfaces.user_quiz_attempt_repository_interface import (
+    IUserQuizAttemptRepository,
+)
 
-#Model
-from infrastructure.models.tortoise_models import UserQuizAttempt as UserQuizAttemptModel, User as UserModel, Category as CategoryModel, Difficulty as DifficultyModel
-#Entity
+# Model
+from infrastructure.models.tortoise_models import (
+    UserQuizAttempt as UserQuizAttemptModel,
+    User as UserModel,
+    Category as CategoryModel,
+    Difficulty as DifficultyModel,
+)
+
+# Entity
 from domain.entities.user import UserQuizAttempt, User
 from domain.entities.types import Category, Difficulty
-#---
+
+# ---
 from typing import List, Optional
 from tortoise.exceptions import IntegrityError
 
+
 class UserQuizAttemptRepository(IUserQuizAttemptRepository):
     """Repository pour la gestion des tentatives de quiz"""
-    
-    async def create_user_quiz_attempt(self, quiz_attempt: UserQuizAttempt) -> UserQuizAttempt:
+
+    async def create_user_quiz_attempt(
+        self, quiz_attempt: UserQuizAttempt
+    ) -> UserQuizAttempt:
         """Crée une nouvelle tentative de quiz"""
         try:
             # Validation des IDs requis
-            if not quiz_attempt.user.id or not quiz_attempt.category.id or not quiz_attempt.difficulty.id:
+            if (
+                not quiz_attempt.user.id
+                or not quiz_attempt.category.id
+                or not quiz_attempt.difficulty.id
+            ):
                 raise ValueError("Les IDs user, category et difficulty sont requis")
-            
+
             attempt_model = await UserQuizAttemptModel.create(
                 user_id=quiz_attempt.user.id,
                 category_id=quiz_attempt.category.id,
@@ -27,36 +43,40 @@ class UserQuizAttemptRepository(IUserQuizAttemptRepository):
                 correct_answers=quiz_attempt.correct_answers,
                 time_taken_seconds=quiz_attempt.time_taken_seconds,
                 xp_earned=quiz_attempt.xp_earned,
-                attempted_at=quiz_attempt.attempted_at
+                attempted_at=quiz_attempt.attempted_at,
             )
-            
+
             # Recharger avec les relations
-            attempt_model = await UserQuizAttemptModel.get(id=attempt_model.id).prefetch_related('user', 'category', 'difficulty')
-            
+            attempt_model = await UserQuizAttemptModel.get(
+                id=attempt_model.id
+            ).prefetch_related("user", "category", "difficulty")
+
             return await self._convert_to_entity(attempt_model)
-            
+
         except IntegrityError as e:
             raise ValueError(f"Erreur lors de la création de la tentative : {str(e)}")
-    
+
     async def find(self, **filters) -> List[UserQuizAttempt]:
         """Trouve les tentatives selon les filtres"""
-        query = UserQuizAttemptModel.all().prefetch_related('user', 'category', 'difficulty')
-        
+        query = UserQuizAttemptModel.all().prefetch_related(
+            "user", "category", "difficulty"
+        )
+
         # Appliquer les filtres
-        if 'user_id' in filters:
-            query = query.filter(user_id=filters['user_id'])
-        if 'category_id' in filters:
-            query = query.filter(category_id=filters['category_id'])
-        if 'difficulty_id' in filters:
-            query = query.filter(difficulty_id=filters['difficulty_id'])
-            
+        if "user_id" in filters:
+            query = query.filter(user_id=filters["user_id"])
+        if "category_id" in filters:
+            query = query.filter(category_id=filters["category_id"])
+        if "difficulty_id" in filters:
+            query = query.filter(difficulty_id=filters["difficulty_id"])
+
         # Ordonner par date (plus récent d'abord)
-        query = query.order_by('-attempted_at')
-        
+        query = query.order_by("-attempted_at")
+
         attempt_models = await query
-        
+
         return [await self._convert_to_entity(model) for model in attempt_models]
-    
+
     async def _convert_to_entity(self, model: UserQuizAttemptModel) -> UserQuizAttempt:
         """Convertit un modèle Tortoise en entité du domaine"""
         # Convertir User
@@ -66,24 +86,24 @@ class UserQuizAttemptRepository(IUserQuizAttemptRepository):
             email=model.user.email,
             is_active=model.user.is_active,
             created_at=model.user.created_at,
-            updated_at=model.user.updated_at
+            updated_at=model.user.updated_at,
         )
-        
+
         # Convertir Category
         category_entity = Category(
             id=model.category.id,
             name=model.category.name,
             source=model.category.source,
-            external_id=model.category.external_id
+            external_id=model.category.external_id,
         )
-        
+
         # Convertir Difficulty
         difficulty_entity = Difficulty(
             id=model.difficulty.id,
             name=model.difficulty.name,
-            xp_factor=model.difficulty.xp_factor
+            xp_factor=model.difficulty.xp_factor,
         )
-        
+
         # Créer l'entité UserQuizAttempt
         return UserQuizAttempt(
             id=model.id,
@@ -93,11 +113,5 @@ class UserQuizAttemptRepository(IUserQuizAttemptRepository):
             correct_answers=model.correct_answers,
             time_taken_seconds=model.time_taken_seconds,
             xp_earned=model.xp_earned,
-            attempted_at=model.attempted_at
+            attempted_at=model.attempted_at,
         )
-      
-      
-      
-      
-      
-      

@@ -77,11 +77,10 @@ CREATE TABLE IF NOT EXISTS "user_category_stats" (
     "total_time_spent" INT NOT NULL DEFAULT 0,
     "last_attempted_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "category_id" INT NOT NULL REFERENCES "categories" ("id") ON DELETE CASCADE,
-    "difficulty_id" INT NOT NULL REFERENCES "difficulties" ("id") ON DELETE CASCADE,
+    "category_id" INT REFERENCES "categories" ("id") ON DELETE CASCADE,
+    "difficulty_id" INT REFERENCES "difficulties" ("id") ON DELETE CASCADE,
     "level_id" INT NOT NULL REFERENCES "levels" ("id") ON DELETE CASCADE,
-    "user_id" INT NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE,
-    CONSTRAINT "uid_user_catego_user_id_970f52" UNIQUE ("user_id", "category_id", "difficulty_id")
+    "user_id" INT NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE
 );
 COMMENT ON TABLE "user_category_stats" IS 'Stats par catégorie pour le dashboard';
 CREATE TABLE IF NOT EXISTS "aerich" (

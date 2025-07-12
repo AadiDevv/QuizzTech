@@ -1,43 +1,54 @@
 # Interface
 from application.interfaces.user_stats_repository_interface import IUserStatsRepository
 from application.interfaces.level_repository_interface import ILevelRepository
+
 # Model
 from infrastructure.models.tortoise_models import UserStats as UserStatsModel
 from infrastructure.models.tortoise_models import User as UserModel
 from infrastructure.models.tortoise_models import Category as CategoryModel
 from infrastructure.models.tortoise_models import Difficulty as DifficultyModel
 from infrastructure.models.tortoise_models import Level as LevelModel
+
 # Entity
 from domain.entities.user import UserStats, User
 from domain.entities.types import Category, Difficulty, Level
+
+# DTO
+from application.dtos.userStats_dtos import UserStatsFilter
+
 # ---
 from typing import List, Optional
 from tortoise.exceptions import IntegrityError
 
+
 class UserStatsRepository(IUserStatsRepository):
-    
+
     def __init__(self, level_repository: ILevelRepository):
         self.level_repository = level_repository
-    
-    async def get_user_stats_by_category_difficulty(self, user_id: int, category_id: int, difficulty_id: int) -> Optional[UserStats]:
+
+    async def get_user_stats(self, user_id: int, **filter) -> Optional[UserStats]:
         """Récupère les stats d'un utilisateur pour une catégorie et difficulté spécifiques"""
-        stats_model = await UserStatsModel.get_or_none(
-            user_id=user_id,
-            category_id=category_id,
-            difficulty_id=difficulty_id
-        ).prefetch_related('user', 'category', 'difficulty', 'level')
-        
+        stats_model = (
+            await UserStatsModel.filter(user_id=user_id, **filter)
+            .first()
+            .prefetch_related("user", "category", "difficulty", "level")
+        )
+
         if not stats_model:
             return None
-        
+
         return await self._convert_to_entity(stats_model)
-    
+
     async def get_all_user_stats(self, user_id: int) -> List[UserStats]:
         """Récupère toutes les stats d'un utilisateur"""
-        stats_models = await UserStatsModel.filter(user_id=user_id).prefetch_related('user', 'category', 'difficulty', 'level')
-        
-        return [await self._convert_to_entity(stats_model) for stats_model in stats_models]
-    
+        stats_models = await UserStatsModel.filter(user_id=user_id).prefetch_related(
+            "user", "category", "difficulty", "level"
+        )
+
+        return [
+            await self._convert_to_entity(stats_model) for stats_model in stats_models
+        ]
+
     async def create_user_stats(self, stats: UserStats) -> UserStats:
         """Crée de nouvelles stats pour un utilisateur"""
         try:
@@ -50,17 +61,21 @@ class UserStatsRepository(IUserStatsRepository):
                 total_correct_answers=stats.total_correct_answers,
                 total_xp=stats.total_xp,
                 level_id=stats.level.id,
-                total_time_spent=stats.total_time_spent
+                total_time_spent=stats.total_time_spent,
             )
-            
+
             # Recharger avec les relations
-            stats_model = await UserStatsModel.get(id=stats_model.id).prefetch_related('user', 'category', 'difficulty', 'level')
-            
+            stats_model = await UserStatsModel.get(id=stats_model.id).prefetch_related(
+                "user", "category", "difficulty", "level"
+            )
+
             return await self._convert_to_entity(stats_model)
-            
+
         except IntegrityError:
-            raise ValueError("Des stats existent déjà pour ce utilisateur/catégorie/difficulté")
-    
+            raise ValueError(
+                "Des stats existent déjà pour ce utilisateur/catégorie/difficulté"
+            )
+
     async def update_user_stats(self, stats: UserStats) -> UserStats:
         """Met à jour les stats d'un utilisateur"""
         await UserStatsModel.filter(id=stats.id).update(
@@ -69,27 +84,32 @@ class UserStatsRepository(IUserStatsRepository):
             total_correct_answers=stats.total_correct_answers,
             total_xp=stats.total_xp,
             level_id=stats.level.id,
-            total_time_spent=stats.total_time_spent
+            total_time_spent=stats.total_time_spent,
         )
-        
+
         # Recharger avec les relations
-        stats_model = await UserStatsModel.get(id=stats.id).prefetch_related('user', 'category', 'difficulty', 'level')
-        
+        stats_model = await UserStatsModel.get(id=stats.id).prefetch_related(
+            "user", "category", "difficulty", "level"
+        )
+
         return await self._convert_to_entity(stats_model)
-    
+
     async def upsert_user_stats(self, stats: UserStats) -> UserStats:
         """Créé ou met à jour les stats d'un utilisateur (upsert)"""
         # Validation des IDs
-        if stats.user.id is None or stats.category.id is None or stats.difficulty.id is None:
+        if (
+            stats.user.id is None
+            or stats.category.id is None
+            or stats.difficulty.id is None
+        ):
             raise ValueError("Les IDs user, category et difficulty sont requis")
-        
+
         # Essayer de trouver les stats existantes
-        existing_stats = await self.get_user_stats_by_category_difficulty(
-            stats.user.id, 
-            stats.category.id, 
-            stats.difficulty.id
+        existing_stats = await self.get_user_stats(
+            stats.user.id,
+            **{"category_id": stats.category.id, "difficulty_id": stats.difficulty.id}
         )
-        
+
         if existing_stats:
             # Mettre à jour
             existing_stats.total_quizzes = stats.total_quizzes
@@ -102,7 +122,7 @@ class UserStatsRepository(IUserStatsRepository):
         else:
             # Créer
             return await self.create_user_stats(stats)
-    
+
     async def _convert_to_entity(self, stats_model: UserStatsModel) -> UserStats:
         """Convertit un modèle UserStats en entité"""
         # Convertir User
@@ -112,32 +132,32 @@ class UserStatsRepository(IUserStatsRepository):
             email=stats_model.user.email,
             is_active=stats_model.user.is_active,
             created_at=stats_model.user.created_at,
-            updated_at=stats_model.user.updated_at
+            updated_at=stats_model.user.updated_at,
         )
-        
+
         # Convertir Category
         category = Category(
             id=stats_model.category.id,
             name=stats_model.category.name,
             source=stats_model.category.source,
-            external_id=stats_model.category.external_id
+            external_id=stats_model.category.external_id,
         )
-        
+
         # Convertir Difficulty
         difficulty = Difficulty(
             id=stats_model.difficulty.id,
             name=stats_model.difficulty.name,
-            xp_factor=stats_model.difficulty.xp_factor
+            xp_factor=stats_model.difficulty.xp_factor,
         )
-        
+
         # Convertir Level
         level = Level(
             id=stats_model.level.id,
             name=stats_model.level.name,
             min_xp=stats_model.level.min_xp,
-            max_xp=stats_model.level.max_xp
+            max_xp=stats_model.level.max_xp,
         )
-        
+
         return UserStats(
             id=stats_model.id,
             user=user,
@@ -148,5 +168,5 @@ class UserStatsRepository(IUserStatsRepository):
             total_correct_answers=stats_model.total_correct_answers,
             total_xp=stats_model.total_xp,
             level=level,
-            total_time_spent=stats_model.total_time_spent
+            total_time_spent=stats_model.total_time_spent,
         )

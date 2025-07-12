@@ -22,8 +22,12 @@ from application.usecases.auth_usecase import AuthUseCase
 from presentation.controllers.auth_controller import AuthController
 
 # Injection de dépendances - Clean Architecture - USER ATTEMPTS
-from infrastructure.repositories.database.user_quiz_attempt_repository import UserQuizAttemptRepository
-from infrastructure.repositories.database.user_stats_repository import UserStatsRepository
+from infrastructure.repositories.database.user_quiz_attempt_repository import (
+    UserQuizAttemptRepository,
+)
+from infrastructure.repositories.database.user_stats_repository import (
+    UserStatsRepository,
+)
 from infrastructure.repositories.database.level_repository import LevelRepository
 from application.usecases.userAttempt_usecase import UserAttemptUseCase
 from presentation.controllers.user_attempt_controller import UserAttemptController
@@ -36,7 +40,10 @@ from application.dtos.user_dtos import (
     SubmitAnswerRequest,
 )
 from application.dtos.types_dtos import CategoryCreateDTO, DifficultyCreateDTO
-from application.dtos.userQuizAttempt_dots import UserQuizAttemptCreateDTO, UserQuizAttemptResponseDTO
+from application.dtos.userQuizAttempt_dots import (
+    UserQuizAttemptCreateDTO,
+    UserQuizAttemptResponseDTO,
+)
 from presentation.middleware.auth_middleware import create_auth_dependency
 
 # Type hints
@@ -87,7 +94,7 @@ user_attempt_usecase = UserAttemptUseCase(
     user_stats_repo=user_stats_repository,
     user_repo=user_repository,
     type_repo=type_repository,
-    level_repo=level_repository
+    level_repo=level_repository,
 )  # Application
 user_attempt_controller = UserAttemptController(user_attempt_usecase)  # Presentation
 
@@ -157,15 +164,15 @@ async def get_difficulties():
 # @app.post("/types/categories")
 # async def create_category(dto: CategoryCreateDTO):
 #     return await types_controller.create_category(dto)
-    # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
-    # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
+# -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
+# /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
 
 
 # @app.post("/types/difficulties")
 # async def create_difficulty(dto: DifficultyCreateDTO):
 #     return await types_controller.create_difficulty(dto)
-    # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
-    # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
+# -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
+# /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
 
 
 # =============================================================================
@@ -210,7 +217,7 @@ async def protected_test(current_user: UserFromToken = Depends(get_current_user)
 async def create_user_attempt(
     dto: UserQuizAttemptCreateDTO,
     total_questions: int = 15,
-    current_user: UserFromToken = Depends(get_current_user)
+    current_user: UserFromToken = Depends(get_current_user),
 ) -> UserQuizAttemptResponseDTO:
     """
     Endpoint pour créer une nouvelle tentative de quiz
@@ -219,21 +226,24 @@ async def create_user_attempt(
     # Vérifier que l'utilisateur crée une tentative pour lui-même
     if dto.user_id != current_user.user_id:
         from fastapi import HTTPException, status
+
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Vous ne pouvez créer des tentatives que pour votre propre compte"
+            detail="Vous ne pouvez créer des tentatives que pour votre propre compte",
         )
-    
+
     return await user_attempt_controller.create_user_attempt(dto, total_questions)
 
 
 @app.get("/user-attempts/my-attempts")
 async def get_my_attempts(
     category_id: Optional[int] = None,
-    current_user: UserFromToken = Depends(get_current_user)
+    current_user: UserFromToken = Depends(get_current_user),
 ) -> List[UserQuizAttemptResponseDTO]:
     """
     Endpoint pour récupérer les tentatives de l'utilisateur connecté
     Filtre optionnel par catégorie
     """
-    return await user_attempt_controller.get_user_attempts(current_user.user_id, category_id)
+    return await user_attempt_controller.get_user_attempts(
+        current_user.user_id, category_id
+    )
