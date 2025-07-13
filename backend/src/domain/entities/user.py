@@ -52,8 +52,8 @@ class UserStats:
 
     id: int
     user: User
-    category: Category
-    difficulty: Difficulty
+    category: Optional[Category]
+    difficulty: Optional[Difficulty]
     total_quizzes: int
     total_questions: int
     total_correct_answers: int
@@ -90,8 +90,10 @@ class UserStats:
             return "Moyen"
         else:
             return "À améliorer"
-    
-    def add_quiz_attempt(self, attempt: 'UserQuizAttempt', total_questions_in_quiz: int) -> 'UserStats':
+
+    def add_quiz_attempt(
+        self, attempt: "UserQuizAttempt", total_questions_in_quiz: int
+    ) -> "UserStats":
         """Ajoute les résultats d'un quiz attempt aux stats (logique métier)"""
         # Incrémenter les compteurs
         new_total_quizzes = self.total_quizzes + 1
@@ -99,7 +101,7 @@ class UserStats:
         new_total_correct_answers = self.total_correct_answers + attempt.correct_answers
         new_total_xp = self.total_xp + attempt.xp_earned
         new_total_time_spent = self.total_time_spent + int(attempt.time_taken_seconds)
-        
+
         # Créer une nouvelle instance avec les stats mises à jour
         return UserStats(
             id=self.id,
@@ -111,23 +113,30 @@ class UserStats:
             total_correct_answers=new_total_correct_answers,
             total_xp=new_total_xp,
             level=self.level,  # Le niveau sera recalculé dans le use case
-            total_time_spent=new_total_time_spent
+            total_time_spent=new_total_time_spent,
         )
-    
+
     @staticmethod
-    def create_new_stats(user: User, category: Category, difficulty: Difficulty, level: Level, attempt: 'UserQuizAttempt', total_questions_in_quiz: int) -> 'UserStats':
+    def create_new_stats(
+        user: User,
+        category: Optional[Category],
+        difficulty: Optional[Difficulty],
+        level: Level,
+        attempt: "UserQuizAttempt",
+        total_questions_in_quiz: int,
+    ) -> "UserStats":
         """Crée de nouvelles stats à partir d'un premier attempt (logique métier)"""
         return UserStats(
             id=0,  # Sera généré par la DB
             user=user,
-            category=category,
-            difficulty=difficulty,
+            category=category or None,
+            difficulty=difficulty or None,
             total_quizzes=1,
             total_questions=total_questions_in_quiz,
             total_correct_answers=attempt.correct_answers,
             total_xp=attempt.xp_earned,
             level=level,
-            total_time_spent=int(attempt.time_taken_seconds)
+            total_time_spent=int(attempt.time_taken_seconds),
         )
 
 

@@ -10,6 +10,8 @@ from infrastructure.models.tortoise_models import Level as LevelModel
 # Entity
 from domain.entities.user import UserStats, User
 from domain.entities.types import Category, Difficulty, Level
+# DTO
+from application.dtos.userStats_dtos import UserStatsFilter
 # ---
 from typing import List, Optional
 from tortoise.exceptions import IntegrityError
@@ -19,13 +21,12 @@ class UserStatsRepository(IUserStatsRepository):
     def __init__(self, level_repository: ILevelRepository):
         self.level_repository = level_repository
     
-    async def get_user_stats_by_category_difficulty(self, user_id: int, category_id: int, difficulty_id: int) -> Optional[UserStats]:
+    async def get_user_stats(self, user_id: int, **filter) -> Optional[UserStats]:
         """Récupère les stats d'un utilisateur pour une catégorie et difficulté spécifiques"""
-        stats_model = await UserStatsModel.get_or_none(
+        stats_model = await UserStatsModel.filter(
             user_id=user_id,
-            category_id=category_id,
-            difficulty_id=difficulty_id
-        ).prefetch_related('user', 'category', 'difficulty', 'level')
+            **filter
+        ).first().prefetch_related('user', 'category', 'difficulty', 'level')
         
         if not stats_model:
             return None
@@ -43,8 +44,8 @@ class UserStatsRepository(IUserStatsRepository):
         try:
             stats_model = await UserStatsModel.create(
                 user_id=stats.user.id,
-                category_id=stats.category.id,
-                difficulty_id=stats.difficulty.id,
+                category_id=stats.category.id if stats.category else None,
+                difficulty_id=stats.difficulty.id if stats.difficulty else None,
                 total_quizzes=stats.total_quizzes,
                 total_questions=stats.total_questions,
                 total_correct_answers=stats.total_correct_answers,
@@ -80,25 +81,22 @@ class UserStatsRepository(IUserStatsRepository):
     async def upsert_user_stats(self, stats: UserStats) -> UserStats:
         """Créé ou met à jour les stats d'un utilisateur (upsert)"""
         # Validation des IDs
-        if stats.user.id is None or stats.category.id is None or stats.difficulty.id is None:
-            raise ValueError("Les IDs user, category et difficulty sont requis")
+        if stats.user.id is None:
+            raise ValueError("L'ID user est requis")
         
         # Essayer de trouver les stats existantes
-        existing_stats = await self.get_user_stats_by_category_difficulty(
+        existing_stats = await self.get_user_stats(
             stats.user.id, 
-            stats.category.id, 
-            stats.difficulty.id
+            **{
+                "category_id": stats.category.id if stats.category else None, 
+                "difficulty_id": stats.difficulty.id if stats.difficulty else None
+            }
         )
         
         if existing_stats:
-            # Mettre à jour
-            existing_stats.total_quizzes = stats.total_quizzes
-            existing_stats.total_questions = stats.total_questions
-            existing_stats.total_correct_answers = stats.total_correct_answers
-            existing_stats.total_xp = stats.total_xp
-            existing_stats.level = stats.level
-            existing_stats.total_time_spent = stats.total_time_spent
-            return await self.update_user_stats(existing_stats)
+            # Mettre à jour avec l'ID existant
+            stats.id = existing_stats.id
+            return await self.update_user_stats(stats)
         else:
             # Créer
             return await self.create_user_stats(stats)
@@ -115,20 +113,24 @@ class UserStatsRepository(IUserStatsRepository):
             updated_at=stats_model.user.updated_at
         )
         
-        # Convertir Category
-        category = Category(
-            id=stats_model.category.id,
-            name=stats_model.category.name,
-            source=stats_model.category.source,
-            external_id=stats_model.category.external_id
-        )
+        # Convertir Category (peut être None)
+        category = None
+        if stats_model.category:
+            category = Category(
+                id=stats_model.category.id,
+                name=stats_model.category.name,
+                source=stats_model.category.source,
+                external_id=stats_model.category.external_id
+            )
         
-        # Convertir Difficulty
-        difficulty = Difficulty(
-            id=stats_model.difficulty.id,
-            name=stats_model.difficulty.name,
-            xp_factor=stats_model.difficulty.xp_factor
-        )
+        # Convertir Difficulty (peut être None)
+        difficulty = None
+        if stats_model.difficulty:
+            difficulty = Difficulty(
+                id=stats_model.difficulty.id,
+                name=stats_model.difficulty.name,
+                xp_factor=stats_model.difficulty.xp_factor
+            )
         
         # Convertir Level
         level = Level(
