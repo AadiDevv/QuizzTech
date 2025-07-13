@@ -21,6 +21,7 @@ class UserStatsRepository(IUserStatsRepository):
     def __init__(self, level_repository: ILevelRepository):
         self.level_repository = level_repository
     
+    # ==============Lié a une requete utilisateur (dashboard) ========================
     async def get_user_stats(self, user_id: int, **filter) -> Optional[UserStats]:
         """Récupère les stats d'un utilisateur pour une catégorie et difficulté spécifiques"""
         stats_model = await UserStatsModel.filter(
@@ -39,6 +40,7 @@ class UserStatsRepository(IUserStatsRepository):
         
         return [await self._convert_to_entity(stats_model) for stats_model in stats_models]
     
+    # ==============Jamais lié a une requete direct utilisateur, utilisation interne par le usecase et autres repos ========================
     async def create_user_stats(self, stats: UserStats) -> UserStats:
         """Crée de nouvelles stats pour un utilisateur"""
         try:

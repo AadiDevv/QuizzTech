@@ -62,7 +62,7 @@ class AuthUseCase:
 
         # 6. Création de l'entité User (sans ID car sera généré par la DB)
         user_entity = User(
-            username=dto.username, email=normalized_email, is_active=True
+           id=0, username=dto.username, email=normalized_email, is_active=True
         )
 
         # 7. Vérification de la logique métier avant création

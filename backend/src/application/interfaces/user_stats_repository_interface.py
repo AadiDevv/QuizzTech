@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import List, Optional
 from domain.entities.user import UserStats
+from application.dtos.userStats_dtos import UserStatsResponseDTO
 
 
 class IUserStatsRepository(ABC):

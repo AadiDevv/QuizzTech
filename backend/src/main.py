@@ -42,6 +42,7 @@ from application.dtos.userQuizAttempt_dots import (
     UserQuizAttemptResponseDTO,
 )
 from application.dtos.types_dtos import CategoryResponseDTO, DifficultyResponseDTO
+from application.dtos.userStats_dtos import UserStatsResponseDTO
 
 # =============================================================================
 # PRESENTATION LAYER - Controllers & Middleware
@@ -50,6 +51,7 @@ from presentation.controllers.quiz_controller import QuizController
 from presentation.controllers.type_controller import TypeController
 from presentation.controllers.auth_controller import AuthController
 from presentation.controllers.user_attempt_controller import UserAttemptController
+from presentation.controllers.user_stats_controller import UserStatsController
 from presentation.middleware.auth_middleware import create_auth_dependency
 
 
@@ -102,6 +104,7 @@ quiz_controller = QuizController(quiz_usecase)
 types_controller = TypeController(types_usecase)
 auth_controller = AuthController(auth_usecase)
 user_attempt_controller = UserAttemptController(user_attempt_usecase)
+user_stats_controller = UserStatsController(user_stats_usecase)
 
 # MIDDLEWARE - Authentication
 get_current_user, get_current_user_optional = create_auth_dependency(jwt_service)
@@ -260,3 +263,41 @@ async def get_my_attempts(
     return await user_attempt_controller.get_user_attempts(
         current_user.user_id, category_id
     )
+
+# =============================================================================
+# ROUTES USER STATS (Authentification JWT requise)
+# =============================================================================
+
+@app.get("/users/stats", response_model=Optional[UserStatsResponseDTO], response_model_exclude_none=True)
+async def get_user_stats(
+    category_id: Optional[int] = None,
+    difficulty_id: Optional[int] = None,
+    current_user: UserFromToken = Depends(get_current_user)
+) -> Optional[UserStatsResponseDTO]:
+    """
+    Statistiques d'un utilisateur avec filtres optionnels
+    - Sans filtre → stats globales
+    - Avec category_id → stats pour une catégorie
+    - Avec difficulty_id → stats pour une difficulté
+    - Avec les deux → stats spécifiques
+    Retourne None si aucune statistique n'existe pour les filtres donnés
+    """
+    return await user_stats_controller.get_user_stats(
+        current_user.user_id,
+        category_id=category_id,
+        difficulty_id=difficulty_id
+    )
+
+@app.get("/users/stats/all", response_model=List[UserStatsResponseDTO])
+async def get_all_user_stats(
+    current_user: UserFromToken = Depends(get_current_user)
+) -> List[UserStatsResponseDTO]:
+    """
+    Toutes les statistiques d'un utilisateur
+    Retourne un tableau avec :
+    - Stats globales
+    - Stats par catégorie
+    - Stats par difficulté
+    - Stats spécifiques (catégorie + difficulté)
+    """
+    return await user_stats_controller.get_all_user_stats(current_user.user_id)
