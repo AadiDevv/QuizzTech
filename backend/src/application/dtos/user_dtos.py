@@ -19,9 +19,9 @@ class UserCreateDTO(BaseModel):
     class Config:
         json_schema_extra = {
             "example": {
-                "username": "youssef",
-                "email": "john@example.com",
-                "password": "monMotDePasseSecure123",
+                "username": "toto",
+                "email": "john@gmail.com",
+                "password": "123456789",
             }
         }
 
@@ -33,8 +33,8 @@ class UserLoginDTO(BaseModel):
     class Config:
         json_schema_extra = {
             "example": {
-                "email": "john@example.com",
-                "password": "monMotDePasseSecure123",
+                "email": "john@gmail.com",
+                "password": "123456789",
             }
         }
 
@@ -51,7 +51,7 @@ class UserReadDTO(BaseModel):
             "example": {
                 "id": 1,
                 "username": "johndoe",
-                "email": "john@example.com",
+                "email": "john@gmail.com",
                 "is_active": True,
                 "created_at": "2024-01-15T10:30:00",
             }

@@ -22,3 +22,35 @@ class UserStatsResponseDTO(BaseModel):
     performance_rating: str
     average_time_per_question: float
     average_time_per_quiz: float
+
+    class Config:
+        """Configuration du modèle avec exemple pour la documentation"""
+        json_schema_extra = {
+            "example": {
+                "user_id": 1,
+                "category": {
+                    "id": 1,
+                    "name": "Linux",
+                    "source": "quizapi",
+                    "external_id": 123,
+                    "user_attemps_nb": 5
+                },
+                "difficulty": {
+                    "id": 1,
+                    "name": "Easy",
+                    "xp_factor": 1.0,
+                    "user_attemps_nb": 3
+                },
+                "total_quizzes": 5,
+                "total_questions": 75,
+                "total_correct_answers": 60,
+                "total_xp": 1200.0,
+                "level_name": "Intermédiaire",
+                "ratio_correct_answers": 0.8,
+                "performance_rating": "Excellent",
+                "average_time_per_question": 45.5,
+                "average_time_per_quiz": 682.5
+            }
+        }
+    
+    
