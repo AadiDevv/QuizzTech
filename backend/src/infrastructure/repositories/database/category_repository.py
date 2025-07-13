@@ -5,21 +5,41 @@ from infrastructure.models.tortoise_models import (
 )
 from domain.entities.types import Category, Difficulty
 from typing import List, Optional
+from tortoise.functions import Count
+from tortoise.expressions import Q
 
 
 class TypeRepository(ITypeRepository):
 
-    async def cat_find_all(self) -> List[Category]:
-        categories = await CategoryModel.all()
-        return [
-            Category(
-                id=category.id,
-                name=category.name,
-                source=category.source,
-                external_id=category.external_id,
+    async def cat_find_all(self, user_id: Optional[int] = None) -> List[Category]:
+        if user_id:
+            # Requête avec comptage des attempts par catégorie pour cet utilisateur
+            categories_with_count = await CategoryModel.all().annotate(
+                attempt_count=Count('attempts', _filter=Q(attempts__user_id=user_id))
             )
-            for category in categories
-        ]
+            
+            return [
+                Category(
+                    id=category.id,
+                    name=category.name,
+                    source=category.source,
+                    external_id=category.external_id,
+                    user_attemps_nb=getattr(category, 'attempt_count', 0)
+                )
+                for category in categories_with_count
+            ]
+        else:
+            # Sans user_id, pas de comptage
+            categories = await CategoryModel.all()
+            return [
+                Category(
+                    id=category.id,
+                    name=category.name,
+                    source=category.source,
+                    external_id=category.external_id,
+                )
+                for category in categories
+            ]
 
     async def cat_find_by_id(self, category_id: int) -> Optional[Category]:
         category = await CategoryModel.get_or_none(id=category_id)
@@ -45,11 +65,20 @@ class TypeRepository(ITypeRepository):
             external_id=category_model.external_id,
         )
 
-    async def diff_find_all(self) -> List[Difficulty]:
-        difficulties = await DifficultyModel.all()
+    async def diff_find_all(self, user_id: Optional[int] = None) -> List[Difficulty]:
+        if user_id:
+            difficulties = await DifficultyModel.all().annotate(
+                attempt_count=Count('attempts', _filter=Q(attempts__user_id=user_id))
+            )
+        else:
+            difficulties = await DifficultyModel.all()
+            
         return [
             Difficulty(
-                id=difficulty.id, name=difficulty.name, xp_factor=difficulty.xp_factor
+                id=difficulty.id,
+                name=difficulty.name,
+                xp_factor=difficulty.xp_factor,
+                user_attemps_nb=getattr(difficulty, 'attempt_count', 0) if user_id else None
             )
             for difficulty in difficulties
         ]

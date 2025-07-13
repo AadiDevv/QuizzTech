@@ -5,7 +5,7 @@ from domain.entities.types import Category, Difficulty
 
 class ITypeRepository(ABC):
     @abstractmethod
-    async def cat_find_all(self) -> List[Category]:
+    async def cat_find_all(self, user : Optional[int]) -> List[Category]:
         """Récupère toutes les catégories"""
         pass
 
@@ -22,7 +22,7 @@ class ITypeRepository(ABC):
         # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
 
     @abstractmethod
-    async def diff_find_all(self) -> List[Difficulty]:
+    async def diff_find_all(self, user_id: Optional[int] = None) -> List[Difficulty]:
         """Récupère toutes les difficultés"""
         pass
 

@@ -41,6 +41,7 @@ from application.dtos.userQuizAttempt_dots import (
     UserQuizAttemptCreateDTO,
     UserQuizAttemptResponseDTO,
 )
+from application.dtos.types_dtos import CategoryResponseDTO, DifficultyResponseDTO
 
 # =============================================================================
 # PRESENTATION LAYER - Controllers & Middleware
@@ -155,14 +156,22 @@ async def submit_answer_endpoint(quiz_id: str, request: SubmitAnswerRequest):
 # =============================================================================
 
 
-@app.get("/types/categories")
-async def get_categories():
-    return await types_controller.get_categories()
+@app.get("/types/categories", response_model=List[CategoryResponseDTO])
+async def get_categories(user: Optional[int] = None):
+    """Liste des catégories de quiz
+    - Sans user_id → liste simple
+    - Avec user_id → liste + nombre de tentatives par catégorie
+    """
+    return await types_controller.get_categories(user)
 
 
-@app.get("/types/difficulties")
-async def get_difficulties():
-    return await types_controller.get_difficulties()
+@app.get("/types/difficulties", response_model=List[DifficultyResponseDTO])
+async def get_difficulties(user: Optional[int] = None):
+    """Liste des difficultés de quiz
+    - Sans user_id → liste simple
+    - Avec user_id → liste + nombre de tentatives par difficulté
+    """
+    return await types_controller.get_difficulties(user)
 
 
 # @app.post("/types/categories")

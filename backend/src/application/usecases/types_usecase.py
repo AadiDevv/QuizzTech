@@ -1,31 +1,51 @@
 from unicodedata import category
 from application.interfaces.type_repository_interface import ITypeRepository
 from domain.entities.types import Category, Difficulty
-from application.dtos.types_dtos import CategoryCreateDTO, DifficultyCreateDTO
+from application.dtos.types_dtos import CategoryCreateDTO, DifficultyCreateDTO, CategoryResponseDTO, DifficultyResponseDTO
 import uuid
+from typing import List, Optional
 
 
 class TypeUseCase:
     def __init__(self, type_repository: ITypeRepository):
         self.type_repository = type_repository
 
-    async def get_categories(self):
-        return await self.type_repository.cat_find_all()
+    async def get_categories(self, user : Optional[int] = None)-> List[CategoryResponseDTO]:
+        cats = await self.type_repository.cat_find_all(user)
+        return [
+            CategoryResponseDTO(
+                id=cat.id,
+                name=cat.name,
+                source=cat.source,
+                external_id=cat.external_id,
+                user_attemps_nb=cat.user_attemps_nb
+            )
+            for cat in cats
+        ]
 
     async def create_category(self, dto: CategoryCreateDTO) -> Category:
         category = Category(
-            id=None, name=dto.name, source=dto.source, external_id=dto.external_id
+            id=0, name=dto.name, source=dto.source, external_id=dto.external_id
         )
         await self.type_repository.cat_create_category(category)
         return category
         # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
         # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
 
-    async def get_difficulties(self):
-        return await self.type_repository.diff_find_all()
+    async def get_difficulties(self, user: Optional[int] = None)-> List[DifficultyResponseDTO]:
+        diffs = await self.type_repository.diff_find_all(user)
+        return [
+            DifficultyResponseDTO(
+                id=diff.id,
+                name=diff.name,
+                xp_factor=diff.xp_factor,
+                user_attemps_nb=diff.user_attemps_nb
+            )
+            for diff in diffs
+        ]
 
     async def create_difficulty(self, dto: DifficultyCreateDTO) -> Difficulty:
-        difficulty = Difficulty(id=None, name=dto.name, xp_factor=dto.xp_factor)
+        difficulty = Difficulty(id=0, name=dto.name, xp_factor=dto.xp_factor)
         difficultyResponse = await self.type_repository.diff_create_difficulty(
             difficulty
         )

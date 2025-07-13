@@ -4,17 +4,19 @@ from typing import Optional
 
 @dataclass
 class Category:
-    id: Optional[int]
+    id: int
     name: str
     source: str
     external_id: Optional[int]
+    user_attemps_nb: Optional[int] = None
 
 
 @dataclass
 class Difficulty:
-    id: Optional[int]
+    id: int
     name: str
     xp_factor: float
+    user_attemps_nb: Optional[int] = None
 
 
 @dataclass

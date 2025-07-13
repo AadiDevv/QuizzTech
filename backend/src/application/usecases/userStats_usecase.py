@@ -20,6 +20,7 @@ class UserStatsUseCase:
         self.user_stats_repo = user_stats_repo
         self.level_repo = level_repo
 
+    # async def find_user_stats(self, **filter) -> 
     async def _update_all_user_stats(self, attempt: UserQuizAttempt, total_questions_in_quiz: int):
         """Met à jour toutes les stats agrégées"""
         stats_configs = [
