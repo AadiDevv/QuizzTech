@@ -81,7 +81,7 @@ class UserStatsRepository(IUserStatsRepository):
     async def upsert_user_stats(self, stats: UserStats) -> UserStats:
         """Créé ou met à jour les stats d'un utilisateur (upsert)"""
         # Validation des IDs
-        if stats.user.id is None :
+        if stats.user.id is None:
             raise ValueError("L'ID user est requis")
         
         # Essayer de trouver les stats existantes
@@ -94,7 +94,8 @@ class UserStatsRepository(IUserStatsRepository):
         )
         
         if existing_stats:
-            # Mettre à jour
+            # Mettre à jour avec l'ID existant
+            stats.id = existing_stats.id
             return await self.update_user_stats(stats)
         else:
             # Créer
@@ -112,18 +113,21 @@ class UserStatsRepository(IUserStatsRepository):
             updated_at=stats_model.user.updated_at
         )
         
+        # Convertir Category (peut être None)
+        category = None
         if stats_model.category:
-            # Convertir Category
             category = Category(
-                id=stats_model.category.id if stats_model.category else None,
+                id=stats_model.category.id,
                 name=stats_model.category.name,
                 source=stats_model.category.source,
                 external_id=stats_model.category.external_id
             )
+        
+        # Convertir Difficulty (peut être None)
+        difficulty = None
         if stats_model.difficulty:
-            # Convertir Difficulty
             difficulty = Difficulty(
-                id=stats_model.difficulty.id if stats_model.difficulty else None,
+                id=stats_model.difficulty.id,
                 name=stats_model.difficulty.name,
                 xp_factor=stats_model.difficulty.xp_factor
             )
@@ -139,8 +143,8 @@ class UserStatsRepository(IUserStatsRepository):
         return UserStats(
             id=stats_model.id,
             user=user,
-            category=category if stats_model.category else None,
-            difficulty=difficulty if stats_model.difficulty else None,
+            category=category,
+            difficulty=difficulty,
             total_quizzes=stats_model.total_quizzes,
             total_questions=stats_model.total_questions,
             total_correct_answers=stats_model.total_correct_answers,
