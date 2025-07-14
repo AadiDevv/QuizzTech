@@ -59,6 +59,10 @@ from presentation.middleware.auth_middleware import create_auth_dependency
 async def lifespan(app: FastAPI):
     """Cycle de vie DB"""
     await init_db()
+    
+    # Pré-chargement optionnel du cache des niveaux (améliore la première requête)
+    # await level_repository.get_all_levels()  # ← Décommentez pour pré-charger
+    
     yield
     await close_db()
 

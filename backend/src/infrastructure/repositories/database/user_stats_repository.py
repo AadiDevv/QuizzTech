@@ -102,6 +102,76 @@ class UserStatsRepository(IUserStatsRepository):
         else:
             # Créer
             return await self.create_user_stats(stats)
+
+    async def bulk_upsert_user_stats(self, stats_list: List[UserStats]) -> List[UserStats]:
+        """Upsert en batch pour plusieurs stats - optimisé"""
+        if not stats_list:
+            raise ValueError("La liste de stats ne peut pas être vide")
+        
+        user_id = stats_list[0].user.id
+        if not user_id:
+            raise ValueError("L'ID user est requis")
+        
+        # Récupérer toutes les stats existantes d'un coup
+        existing_stats = await self.get_all_user_stats(user_id)
+        existing_map = {
+            (s.category.id if s.category else None, s.difficulty.id if s.difficulty else None): s
+            for s in existing_stats
+        }
+        
+        to_create, to_update = [], []
+        
+        for stats in stats_list:
+            key = (stats.category.id if stats.category else None, stats.difficulty.id if stats.difficulty else None)
+            if key in existing_map:
+                stats.id = existing_map[key].id
+                to_update.append(stats)
+            else:
+                to_create.append(stats)
+        
+        # Bulk create
+        created_stats = []
+        if to_create:
+            create_data = [
+                {
+                    "user_id": s.user.id,
+                    "category_id": s.category.id if s.category else None,
+                    "difficulty_id": s.difficulty.id if s.difficulty else None,
+                    "total_quizzes": s.total_quizzes,
+                    "total_questions": s.total_questions,
+                    "total_correct_answers": s.total_correct_answers,
+                    "total_xp": s.total_xp,
+                    "level_id": s.level.id,
+                    "total_time_spent": s.total_time_spent
+                }
+                for s in to_create
+            ]
+            created_models = await UserStatsModel.bulk_create([UserStatsModel(**data) for data in create_data])
+            created_stats = [await self._convert_to_entity(
+                await UserStatsModel.get(id=model.id).prefetch_related('user', 'category', 'difficulty', 'level')
+            ) for model in (created_models or [])]
+        
+        # Bulk update
+        updated_stats = []
+        if to_update:
+            for stats in to_update:
+                await UserStatsModel.filter(id=stats.id).update(
+                    total_quizzes=stats.total_quizzes,
+                    total_questions=stats.total_questions,
+                    total_correct_answers=stats.total_correct_answers,
+                    total_xp=stats.total_xp,
+                    level_id=stats.level.id,
+                    total_time_spent=stats.total_time_spent
+                )
+            
+            # Recharger les stats mises à jour
+            updated_models = await UserStatsModel.filter(
+                id__in=[s.id for s in to_update]
+            ).prefetch_related('user', 'category', 'difficulty', 'level')
+            
+            updated_stats = [await self._convert_to_entity(model) for model in updated_models]
+        
+        return created_stats + updated_stats
     
     async def _convert_to_entity(self, stats_model: UserStatsModel) -> UserStats:
         """Convertit un modèle UserStats en entité"""

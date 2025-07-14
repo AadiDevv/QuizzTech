@@ -34,38 +34,62 @@ class UserStatsUseCase:
         return [self._convert_to_dto_response(stat) for stat in stats]
 
     # ==============Lié aux user attempts, mais pas lié a une requête direct utilisateur ========================
-    async def _update_all_user_stats(self, attempt: UserQuizAttempt, total_questions_in_quiz: int):
-        """Met à jour toutes les stats agrégées"""
+    async def update_all_user_stats(self, attempt: UserQuizAttempt, total_questions_in_quiz: int):
+        """Met à jour toutes les stats agrégées - simple et performant"""
         stats_configs = [
             (attempt.category.id, attempt.difficulty.id),  # spécifique
             (attempt.category.id, None),                   # par catégorie  
             (None, attempt.difficulty.id),                 # par difficulté
             (None, None),                                  # global
         ]
-        # 1. via [usecase] Mettre à jour les stats spécifiques
+        
+        # Optimisation : récupérer toutes les stats existantes d'un coup
+        existing_stats = await self.user_stats_repo.get_all_user_stats(attempt.user.id)
+        
+        # Préparer toutes les stats à upsert
+        stats_to_create = []
+        stats_to_update = []
         for category_id, difficulty_id in stats_configs:
-            await self._update_single_stat(
-                attempt, total_questions_in_quiz, category_id, difficulty_id
+            prepared_stat = await self._prepare_single_stat(
+                attempt, total_questions_in_quiz, category_id, difficulty_id, existing_stats
             )
-
-    async def _update_single_stat(self, attempt: UserQuizAttempt, total_questions_in_quiz: int, 
+            if prepared_stat["is_created"]:
+                stats_to_create.append(prepared_stat["stat"])
+            else:
+                stats_to_update.append(prepared_stat["stat"])
+        
+        # Bulk upsert final
+        await self.user_stats_repo.bulk_upsert_user_stats(attempt.user.id, stats_to_update, stats_to_create, existing_stats)
     
-                                category_id: Optional[int], difficulty_id: Optional[int]):
-        """Met à jour une stat spécifique"""
+    async def _prepare_single_stat(self, attempt: UserQuizAttempt, total_questions_in_quiz: int, 
+                                category_id: Optional[int], difficulty_id: Optional[int], 
+                                existing_stats: List[UserStats]) -> dict:
+        """
+        Prépare une stat spécifique : 
+        - Si la stat existe → on la met à jour avec l'attempt via sa méthode entité
+        - Sinon → on la crée de zéro
+        """
         if attempt.user.id is None:
             raise ValueError("L'ID utilisateur est requis pour mettre à jour les stats")
-            
-        filters = {"category_id": category_id, "difficulty_id": difficulty_id}
-        existing_stats = await self.user_stats_repo.get_user_stats(attempt.user.id, **filters)
         
-        if existing_stats:
-            # [entity - UserStats] Mettre à jour les stats spécifiques
-            updated_stats = existing_stats.add_quiz_attempt(attempt, total_questions_in_quiz)
+        response_object = {
+            "stat": None,
+            "is_created": False,
+        }
+        # Chercher si cette combinaison category/difficulty existe déjà dans le cache
+        existing = next((
+            s for s in existing_stats 
+            if (s.category.id if s.category else None) == category_id 
+            and (s.difficulty.id if s.difficulty else None) == difficulty_id
+        ), None)
+        
+        if existing:
+            # La stat existe → on la met à jour avec l'attempt grâce à sa méthode entité
+            response_object["stat"] = existing.add_quiz_attempt(attempt, total_questions_in_quiz)
         else:
-            # [interface - level_repo]
+            # La stat n'existe pas → on la crée de zéro avec l'attempt
             default_level = await self.level_repo.get_default_level()
-            # [entity - UserStats] 
-            updated_stats = UserStats.create_new_stats(
+            response_object["stat"] = UserStats.create_new_stats(
                 user=attempt.user,
                 category=attempt.category if category_id is not None else None,
                 difficulty=attempt.difficulty if difficulty_id is not None else None,
@@ -73,12 +97,14 @@ class UserStatsUseCase:
                 attempt=attempt,
                 total_questions_in_quiz=total_questions_in_quiz,
             )
-          # Recalculer niveau et sauvegarder
-        new_level = await self.level_repo.get_level_by_xp(updated_stats.total_xp)
+            response_object["is_created"] = True
+        # Recalculer niveau
+        new_level = await self.level_repo.get_level_by_xp(response_object["stat"].total_xp)
         if new_level:
-            updated_stats.level = new_level
+            response_object["stat"].level = new_level
+
         
-        await self.user_stats_repo.upsert_user_stats(updated_stats)
+        return response_object
     
     # ============== Methodes utilitaires ========================
     def _convert_to_dto_response(self, stats: UserStats) -> UserStatsResponseDTO:
