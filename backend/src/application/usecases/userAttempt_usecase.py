@@ -71,7 +71,7 @@ class UserAttemptUseCase:
             difficulty=difficulty,
             correct_answers=dto.correct_answers,
             time_taken_seconds=dto.time_taken_seconds,
-            xp_earned=dto.xp_earned,
+            xp_earned=dto.xp_earned * difficulty.xp_factor,
             attempted_at=dto.attempted_at or datetime.now(),
         )
 
