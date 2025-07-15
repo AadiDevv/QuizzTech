@@ -29,3 +29,8 @@ class IUserStatsRepository(ABC):
     async def upsert_user_stats(self, stats: UserStats) -> UserStats:
         """Créé ou met à jour les stats d'un utilisateur (upsert)"""
         pass
+
+    @abstractmethod
+    async def bulk_upsert_user_stats(self, user_id: int, stats_to_update: List[UserStats], stats_to_create: List[UserStats], existing_stats: List[UserStats]) -> List[UserStats]:
+        """Upsert en batch pour plusieurs stats"""
+        pass
