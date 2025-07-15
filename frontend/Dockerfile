@@ -5,7 +5,7 @@ FROM node:22
 WORKDIR /my-app
 
 # Copier package.json et package-lock.json pour optimiser le cache Docker
-COPY ./my-app/package*.json ./
+COPY ./package*.json ./
 
 # Installer les dépendances
 RUN npm install
