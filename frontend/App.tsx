@@ -2,11 +2,11 @@ import React from 'react';
 import { View, Text, Image, StyleSheet, Button } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons/';
 
 const Tab = createBottomTabNavigator();
 
-function AccueilScreen({ navigation }: any) {
+function QuizScreen({ navigation }: any) {
   return (
     <View style={styles.container}>
       <Image 
@@ -28,26 +28,26 @@ function AccueilScreen({ navigation }: any) {
   );
 }
 
+function MissionsScreen() {
+  return (
+    <View style={styles.center}>
+      <Text>Mes Missions</Text>
+    </View>
+  );
+}
+
+function ClassementScreen() {
+  return (
+    <View style={styles.center}>
+      <Text>Classement (à développer)</Text>
+    </View>
+  );
+}
+
 function ProfilScreen() {
   return (
     <View style={styles.center}>
-      <Text>Page Profil</Text>
-    </View>
-  );
-}
-
-function QuizzScreen() {
-  return (
-    <View style={styles.center}>
-      <Text>Page Quizz (à développer)</Text>
-    </View>
-  );
-}
-
-function StatsScreen() {
-  return (
-    <View style={styles.center}>
-      <Text>Page Stats</Text>
+      <Text>Profil</Text>
     </View>
   );
 }
@@ -60,14 +60,14 @@ export default function App() {
           tabBarIcon: ({ color, size }) => {
             let iconName;
 
-            if (route.name === 'Accueil') {
-              iconName = 'home';
+            if (route.name === 'Mes Quiz') {
+              iconName = 'clipboard-outline';
+            } else if (route.name === 'Mes Missions') {
+              iconName = 'disc-outline';
+            } else if (route.name === 'Classement') {
+              iconName = 'podium-outline';
             } else if (route.name === 'Profil') {
               iconName = 'person';
-            } else if (route.name === 'Quizz') {
-              iconName = 'school';
-            } else if (route.name === 'Stats') {
-              iconName = 'bar-chart';
             }
 
             return <Ionicons name={iconName as any} size={size} color={color} />;
@@ -77,10 +77,10 @@ export default function App() {
           headerShown: false,
         })}
       >
-        <Tab.Screen name="Accueil" component={AccueilScreen} />
+        <Tab.Screen name="Mes Quiz" component={QuizScreen} />
+        <Tab.Screen name="Mes Missions" component={MissionsScreen} />
+        <Tab.Screen name="Classement" component={ClassementScreen} />
         <Tab.Screen name="Profil" component={ProfilScreen} />
-        <Tab.Screen name="Quizz" component={QuizzScreen} />
-        <Tab.Screen name="Stats" component={StatsScreen} />
       </Tab.Navigator>
     </NavigationContainer>
   );
