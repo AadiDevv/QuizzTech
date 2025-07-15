@@ -10,11 +10,14 @@ COPY ./package*.json ./
 # Installer les dépendances
 RUN npm install
 
+# Installer @expo/ngrok globalement pour éviter le prompt du tunnel
+RUN npm install -g @expo/ngrok@^4.1.0
+
 # Copier le reste du projet
 COPY . .
 
 # Exposer les ports nécessaires pour Expo
 EXPOSE 8081 19000 19001
 
-# Démarrer Expo en mode développement
-CMD ["/bin/sh"]
+# Démarrer Expo en mode développement avec le tunnel
+CMD ["npx", "expo", "start", "--tunnel"]
