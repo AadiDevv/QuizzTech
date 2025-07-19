@@ -5,6 +5,7 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock
 from application.usecases.auth_usecase import AuthUseCase
 from domain.entities.user import User
+from application.dtos.user_dtos import UserCreateDTO, UserLoginDTO
 
 # Configuration simple du logger
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -38,11 +39,12 @@ async def test_register_user_success():
     )
     auth_usecase.email_validator = mock_email_validator
 
-    user, token = await auth_usecase.register_user(
+    user_dto = UserCreateDTO(
         username="johndoe",
         email="john@example.com",
         password="securepwd"
     )
+    user, token = await auth_usecase.register_user(user_dto)
 
     assert user.username == "johndoe"
     assert token == "fake.jwt.token"
@@ -81,11 +83,12 @@ async def test_register_succeeds_with_password_longer_than_6():
     )
     auth_usecase.email_validator = mock_email_validator
 
-    user, token = await auth_usecase.register_user(
+    user_dto = UserCreateDTO(
         username="validuser",
         email="validuser@example.com",
         password="strongpassword"  # > 6 caractères
     )
+    user, token = await auth_usecase.register_user(user_dto)
 
     assert user.username == "validuser"
     assert token == "jwt.token.here"
@@ -113,11 +116,12 @@ async def test_register_fails_with_short_password():
     logger.info("Test => Inscription échec => mot de passe trop court")
 
     with pytest.raises(ValueError) as exc_info:
-        await auth_usecase.register_user(
+        user_dto = UserCreateDTO(
             username="validuser",
             email="valid@example.com",
             password="123"  # Mot de passe trop court
         )
+        await auth_usecase.register_user(user_dto)
     assert "mot de passe" in str(exc_info.value)
 
 
@@ -142,11 +146,12 @@ async def test_register_fails_with_short_username():
     logger.info("Test => Inscription échec => username trop court")
 
     with pytest.raises(ValueError) as exc_info:
-        await auth_usecase.register_user(
+        user_dto = UserCreateDTO(
             username="ab",  # trop court
             email="valid@example.com",
             password="securepwd"
         )
+        await auth_usecase.register_user(user_dto)
     assert "nom d'utilisateur" in str(exc_info.value)
 
 
@@ -171,11 +176,12 @@ async def test_register_fails_with_existing_email():
     logger.info("Test => Inscription échec => email déjà utilisé")
 
     with pytest.raises(ValueError) as exc_info:
-        await auth_usecase.register_user(
+        user_dto = UserCreateDTO(
             username="newuser",
             email="used@example.com",
             password="securepassword"
         )
+        await auth_usecase.register_user(user_dto)
     assert "email existe déjà" in str(exc_info.value)
 
 @pytest.mark.asyncio
@@ -201,11 +207,12 @@ async def test_register_fails_with_existing_username():
     auth_usecase.email_validator = mock_email_validator
 
     with pytest.raises(ValueError) as exc_info:
-        await auth_usecase.register_user(
+        user_dto = UserCreateDTO(
             username="takenusername",
             email="new@example.com",
             password="securepassword"
         )
+        await auth_usecase.register_user(user_dto)
     assert "nom d'utilisateur est déjà pris" in str(exc_info.value)
 
 
@@ -232,11 +239,12 @@ async def test_register_fails_with_invalid_email():
     auth_usecase.email_validator = mock_email_validator
 
     with pytest.raises(ValueError) as exc_info:
-        await auth_usecase.register_user(
+        user_dto = UserCreateDTO(
             username="validuser",
             email="invalid-email",
             password="securepassword"
         )
+        await auth_usecase.register_user(user_dto)
     assert "Email invalide" in str(exc_info.value)
 
 @pytest.mark.asyncio
@@ -261,10 +269,11 @@ async def test_login_user_success():
     )
     auth_usecase.email_validator = mock_email_validator
 
-    returned_user, token = await auth_usecase.login_user(
+    login_dto = UserLoginDTO(
         email="john@example.com",
         password="correct_password"
     )
+    returned_user, token = await auth_usecase.login_user(login_dto)
 
     assert returned_user == user
     assert token == "fake.jwt.token"
@@ -293,10 +302,11 @@ async def test_login_user_fails_with_wrong_password():
     auth_usecase.email_validator = mock_email_validator
 
     with pytest.raises(ValueError) as exc_info:
-        await auth_usecase.login_user(
+        login_dto = UserLoginDTO(
             email="john@example.com",
             password="wrong_password"
         )
+        await auth_usecase.login_user(login_dto)
     assert "Email ou mot de passe incorrect" in str(exc_info.value)
 
 
@@ -319,10 +329,11 @@ async def test_login_user_fails_with_nonexistent_user():
     auth_usecase.email_validator = mock_email_validator
 
     with pytest.raises(ValueError) as exc_info:
-        await auth_usecase.login_user(
+        login_dto = UserLoginDTO(
             email="unknown@example.com",
             password="any_password"
         )
+        await auth_usecase.login_user(login_dto)
     assert "Email ou mot de passe incorrect" in str(exc_info.value)
 
 
@@ -330,14 +341,16 @@ def test_verify_token_success():
     logger.info("Test => Vérification token succès : token valide retourne infos utilisateur")
 
     mock_jwt_service = MagicMock()
-    mock_jwt_service.get_user_from_token.return_value = {
+    expected_result = {
         "user_id": 1,
         "username": "johndoe",
         "email": "john@example.com"
     }
+    mock_jwt_service.get_user_from_token.return_value = expected_result
 
+    mock_repo = AsyncMock()
     auth_usecase = AuthUseCase(
-        user_repository=None,
+        user_repository=mock_repo,
         jwt_service=mock_jwt_service
     )
 
@@ -345,6 +358,7 @@ def test_verify_token_success():
     result = auth_usecase.verify_token(token)
 
     mock_jwt_service.get_user_from_token.assert_called_once_with(token)
+    assert result is not None
     assert result["user_id"] == 1
     assert result["username"] == "johndoe"
     assert result["email"] == "john@example.com"
@@ -356,8 +370,9 @@ def test_verify_token_invalid():
     mock_jwt_service = MagicMock()
     mock_jwt_service.get_user_from_token.return_value = None
 
+    mock_repo = AsyncMock()
     auth_usecase = AuthUseCase(
-        user_repository=None,
+        user_repository=mock_repo,
         jwt_service=mock_jwt_service
     )
 
