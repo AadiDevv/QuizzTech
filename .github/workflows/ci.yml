@@ -1,0 +1,33 @@
+name: CI Pipeline
+
+# --- MAIN PARAMS ---
+on: 
+  push:
+    branches: [CI/CD]
+  pull_request:
+    branches: [CI/CD]
+#--- JOBS ---
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Pytnon
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependecies
+      run: |
+        cd backend
+        pip install -r requierments.txt
+    
+    - name: Run tests
+      run: |
+        cd backend
+        python -m pytest
+
+    
