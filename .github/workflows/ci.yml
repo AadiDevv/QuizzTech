@@ -15,19 +15,10 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    - name: Set up Pytnon
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.11'
-    
-    - name: Install dependecies
+    - name: 
       run: |
         cd backend
-        pip install -r requierments.txt
-    
-    - name: Run tests
-      run: |
-        cd backend
-        python -m pytest
+        docker-compose build
+        docker-compose run --rm api python -m pytest
 
     
