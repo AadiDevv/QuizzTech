@@ -1,8 +1,8 @@
-#version: "3.9"
+version: "3.9"
 
 services:
   api:
-    build: .
+    build: .S
     container_name: quizztech-api
     ports:
       - "8000:8000"
