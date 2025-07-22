@@ -10,4 +10,4 @@ services:
       - ./src:/app/src
     environment:
       - PYTHONUNBUFFERED=1
-    restart: unless-stopped 
+    restart: unless-stopped          
