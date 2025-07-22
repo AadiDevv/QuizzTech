@@ -245,7 +245,7 @@ async def test_register_fails_with_invalid_email():
             password="securepassword"
         )
         await auth_usecase.register_user(user_dto)
-    assert "Email invalide" in str(exc_info.value)
+    assert "value is not a valid email address" in str(exc_info.value)
 
 @pytest.mark.asyncio
 async def test_login_user_success():
