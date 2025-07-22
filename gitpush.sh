@@ -14,5 +14,5 @@ echo "Branche actuelle : $BRANCH"
 
 git add .
 git commit -m "$COMMIT_MSG"
-git push origin "$BRANCH"
 git push gitlab "$BRANCH"
+git push origin "$BRANCH"
