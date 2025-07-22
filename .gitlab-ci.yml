@@ -17,7 +17,7 @@ test:
     - docker-compose build
     - docker-compose run --rm api python -m pytest
   only:
-    - CI/CD
+    - main
 
 deploy:
   stage: deploy
@@ -28,4 +28,4 @@ deploy:
     - railway login --token $RAILWAY_TOKEN
     - railway up --service=api
   only:
-    - CI/CD
+    - main
