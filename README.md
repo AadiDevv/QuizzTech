@@ -12,6 +12,6 @@ Application mobile permettant aux candidats de répondre à des questions techni
 - ❓ Système de questions techniques classées par thème
 - 📊 Résultats et scores enregistrés par utilisateur
 - 🔐 Sécurité JWT (backend)
-- 🌐 Appels API sécurisés entre frontend et backend
+- 🌐 Appels API sécurisés entre frontend et backend avec les gars et fille 
 
 
