@@ -1,7 +1,6 @@
-
 services:
   api:
-    build: .S
+    build: .
     container_name: quizztech-api
     ports:
       - "8000:8000"
@@ -12,4 +11,3 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
     restart: unless-stopped
-
