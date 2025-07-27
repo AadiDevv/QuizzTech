@@ -1,7 +1,7 @@
 // Service pour gérer les données des missions
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const API_BASE_URL = 'http://127.0.0.1:8000'; // Même URL que authService
+const API_BASE_URL = 'http://192.168.1.68:8000'; // Même URL que authService
 
 export interface UserStats {
   user_id: number;
