@@ -25,6 +25,17 @@ deploy:
   image: ghcr.io/railwayapp/cli:latest
   variables:
     SVC_ID: f5c83e30-966b-48cf-b109-bfcb3d5b53e0
+  before_script:
+    # Vérifier que le token est présent
+    - |
+      if [ -z "$RAILWAY_TOKEN" ]; then
+        echo "ERROR: RAILWAY_TOKEN variable is not set"
+        exit 1
+      fi
+    # Authentification explicite
+    - railway login --token "$RAILWAY_TOKEN"
+    # Vérifier la connexion
+    - railway whoami
   script:
     - railway up --service=$SVC_ID 
   only:
