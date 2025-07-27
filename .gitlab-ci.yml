@@ -25,6 +25,7 @@ deploy:
   image: ghcr.io/railwayapp/cli:latest
   variables:
     SVC_ID: ca0f490d-35a4-48a5-9efd-e32a0909c378
+    RAILWAY_TOKEN: $RAILWAY_TOKEN
   script:
     - railway up --service=$SVC_ID
   only:
