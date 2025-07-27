@@ -37,6 +37,6 @@ deploy:
     # Vérifier la connexion
     - railway whoami
   script:
-    - railway up --service=$SVC_ID 
+    - railway up --service=$SVC_ID  
   only:
     - CI/CD
