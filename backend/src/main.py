@@ -305,3 +305,10 @@ async def get_all_user_stats(
     - Stats spécifiques (catégorie + difficulté)
     """
     return await user_stats_controller.get_all_user_stats(current_user.user_id)
+
+@app.get("/stats", response_model=List[UserStatsResponseDTO])
+async def get_all_users_stats():
+    """
+    Récupère les statistiques de tous les utilisateurs (non protégé)
+    """
+    return await user_stats_controller.get_stats_for_all_users()
