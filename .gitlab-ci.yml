@@ -18,7 +18,7 @@ test:
     - docker-compose build
     - docker-compose run --rm api python -m pytest
   only:
-    - CI/CD
+    - CRUD
 
 deploy:
   stage: deploy
@@ -29,4 +29,4 @@ deploy:
   script:
     - railway up --service=$SVC_ID
   only:
-    - CRUD
+    - CI/CD
