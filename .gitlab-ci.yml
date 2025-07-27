@@ -24,7 +24,7 @@ deploy:
   stage: deploy
   image: ghcr.io/railwayapp/cli:latest
   variables:
-    SVC_ID: ca0f490d-35a4-48a5-9efd-e32a0909c378
+    SVC_ID: f5c83e30-966b-48cf-b109-bfcb3d5b53e0
     # Assurez-vous que RAILWAY_TOKEN est configuré dans GitLab CI/CD Variables
   before_script:
     # Vérifier que le token est présent
