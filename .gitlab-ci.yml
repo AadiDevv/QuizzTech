@@ -38,6 +38,6 @@ deploy:
     # Optionnel : vérifier la connexion
     - railway whoami || (echo "Authentication failed" && exit 1)
   script:
-    - railway up --service=$SVC_ID
+    - railway up --service=$SVC_ID 
   only:
     - CI/CD
