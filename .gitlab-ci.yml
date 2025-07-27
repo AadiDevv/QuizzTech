@@ -26,6 +26,17 @@ deploy:
   variables:
     SVC_ID: f5c83e30-966b-48cf-b109-bfcb3d5b53e0
   script:
-    - railway up --service=$SVC_ID  
+    - railway up --service=$SVC_ID 
+  before_script:
+    # Vérifier que le token est présent
+    - |
+      if [ -z "$RAILWAY_TOKEN" ]; then
+        echo "ERROR: RAILWAY_TOKEN variable is not set"
+        exit 1
+      fi
+    # Utiliser l'authentification interactive avec echo
+    - echo "$RAILWAY_TOKEN" | railway login
+    # Vérifier la connexion
+    - railway whoami
   only:
     - CI/CD
