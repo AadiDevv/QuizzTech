@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.sm,
   },
   startQuizButton: {
-    backgroundColor: theme.colors.text,
+    backgroundColor: theme.colors.success,
     padding: theme.spacing.md,
     borderRadius: theme.borderRadius.md,
     alignItems: 'center',
