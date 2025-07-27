@@ -34,6 +34,7 @@ deploy:
         exit 1
       fi
     - 'echo "Token configured, length: ${#RAILWAY_TOKEN}"'
+    - 'echo "Token starts with: $(echo $RAILWAY_TOKEN | cut -c1-15)..."'
     - railway whoami
   script:
     - railway up --service=$SVC_ID
