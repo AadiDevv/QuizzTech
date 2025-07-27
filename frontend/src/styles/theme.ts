@@ -5,7 +5,9 @@ export const theme = {
     primary: '#3498db',
     secondary: '#9b59b6',
     background: '#ffffff',
+    surface: '#f8f9fa',
     text: '#333333',
+    textSecondary: '#666666',
     success: '#2ecc71',
     danger: '#e74c3c',
   },
@@ -19,6 +21,7 @@ export const theme = {
     sm: 8,
     md: 16,
     lg: 24,
+    xl: 32,
   },
   shadow: {
     ios: {
