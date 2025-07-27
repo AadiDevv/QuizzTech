@@ -22,11 +22,10 @@ test:
 
 deploy:
   stage: deploy
-  image: node:18-alpine
-  before_script:
-    - npm install -g @railway/cli
+  image: ghcr.io/railwayapp/cli:latest
+  variables:
+    SVC_ID: ca0f490d-35a4-48a5-9efd-e32a0909c378
   script:
-    - railway login --token $RAILWAY_TOKEN
-    - railway up --service=api
+    - railway up --service=$SVC_ID
   only:
-    - CI/CD
+    - CRUD
