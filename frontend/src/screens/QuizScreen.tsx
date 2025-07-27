@@ -13,7 +13,7 @@ function QuizScreen({ navigation }: any) {
       <Text style={styles.subtitle}>
         Testez vos connaissances !!!
       </Text>
-      <View style={styles.button}>
+      <View style={styles.buttonWelcome}>
         <Button 
           title="Commencer le Quiz" 
           onPress={() => navigation.navigate('Quizz')} 
