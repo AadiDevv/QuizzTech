@@ -25,18 +25,6 @@ deploy:
   image: ghcr.io/railwayapp/cli:latest
   variables:
     SVC_ID: f5c83e30-966b-48cf-b109-bfcb3d5b53e0
-    # Assurez-vous que RAILWAY_TOKEN est configuré dans GitLab CI/CD Variables
-  before_script:
-    # Vérifier que le token est présent
-    - echo "Vérification de RAILWAY_TOKEN..."
-    - echo "Longueur du token: ${#RAILWAY_TOKEN}"
-    - |
-      if [ -z "$RAILWAY_TOKEN" ]; then
-        echo "ERROR: RAILWAY_TOKEN variable is not set"
-        exit 1
-      fi
-    # Optionnel : vérifier la connexion
-    - railway whoami || (echo "Authentication failed" && exit 1)
   script:
     - railway up --service=$SVC_ID 
   only:
