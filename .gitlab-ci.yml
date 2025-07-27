@@ -22,12 +22,12 @@ test:
 
 deploy:
   stage: deploy
-  image: ghcr.io/railwayapp/cli:latest
+  image: node:18-alpine
   variables:
-    SVC_ID: f5c83e30-966b-48cf-b109-bfcb3d5b53e0
-  script:
-    - railway up --service=$SVC_ID 
+    SVC_ID: ca0f490d-35a4-48a5-9efd-e32a0909c378
   before_script:
+    - apk add --no-cache curl
+    - npm install -g @railway/cli
     - |
       if [ -z "$RAILWAY_TOKEN" ]; then
         echo "ERROR: RAILWAY_TOKEN variable is not set"
@@ -35,5 +35,8 @@ deploy:
       fi
     - 'echo "Token configured, length: ${#RAILWAY_TOKEN}"'
     - railway whoami
-  only: 
+  script:
+    - railway up --service=$SVC_ID
+  only:
     - CI/CD
+
