@@ -33,7 +33,7 @@ deploy:
         echo "ERROR: RAILWAY_TOKEN variable is not set"
         exit 1
       fi
-    - echo "Token configured, length: ${#RAILWAY_TOKEN}"
+    - 'echo "Token configured, length: ${#RAILWAY_TOKEN}"'
     - railway whoami
   only: 
     - CI/CD
