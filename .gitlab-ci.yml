@@ -24,19 +24,12 @@ deploy:
   stage: deploy
   image: node:18-alpine
   variables:
-    SVC_ID: ca0f490d-35a4-48a5-9efd-e32a0909c378
+    SVC_ID: QUIZ_API
   before_script:
-    - apk add --no-cache curl
     - npm install -g @railway/cli
-    - |
-      if [ -z "$RAILWAY_TOKEN" ]; then
-        echo "ERROR: RAILWAY_TOKEN variable is not set"
-        exit 1
-      fi
-    - 'echo "Token configured, length: ${#RAILWAY_TOKEN}"'
-    - 'echo "Token starts with: $(echo $RAILWAY_TOKEN | cut -c1-15)..."'
   script:
     - railway up --service=$SVC_ID
+    
   only:
     - CI/CD  
 
