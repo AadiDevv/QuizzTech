@@ -17,7 +17,7 @@ class IUserStatsRepository(ABC):
         pass
 
     async def get_all_users_stats(self) -> list[UserStatsResponseDTO]:
-        stats = await UserStats.all().prefetch_related("category", "difficulty", "level")
+        stats = await UserStats.all().prefetch_related("category", "difficulty", "level", "user").order_by("-total_xp") 
 
         results = []
         for stat in stats:
@@ -26,6 +26,7 @@ class IUserStatsRepository(ABC):
 
             dto = UserStatsResponseDTO(
                 user_id=stat.user_id,
+                username=stat.user.username,
                 category=category_dto,
                 difficulty=difficulty_dto,
                 total_quizzes=stat.total_quizzes,
