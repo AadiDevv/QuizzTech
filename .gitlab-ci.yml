@@ -28,6 +28,8 @@ deploy:
     # Assurez-vous que RAILWAY_TOKEN est configuré dans GitLab CI/CD Variables
   before_script:
     # Vérifier que le token est présent
+    - echo "Vérification de RAILWAY_TOKEN..."
+    - echo "Longueur du token: ${#RAILWAY_TOKEN}"
     - |
       if [ -z "$RAILWAY_TOKEN" ]; then
         echo "ERROR: RAILWAY_TOKEN variable is not set"
