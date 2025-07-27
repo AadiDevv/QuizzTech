@@ -2,9 +2,9 @@ from abc import ABC, abstractmethod
 from typing import List, Dict, Any
 from domain.entities.user import User
 from typing import Optional
+from application.dtos.common import DeleteResult
 
-
-class UserRepositoryInterface(ABC):
+class IUserRepository(ABC):
     """
     Interface pour informer les use cases de l'orchestration abstraite
     Le use case sait qu'il peut demander des questions sans connaître l'implémentation
@@ -33,4 +33,14 @@ class UserRepositoryInterface(ABC):
     @abstractmethod
     async def get_password_hash(self, email: str) -> Optional[str]:
         """Récupère le hash du mot de passe d'un utilisateur"""
+        pass
+
+    @abstractmethod
+    async def update_user(self, user: User) -> User:
+        """Met à jour un utilisateur"""
+        pass
+
+    @abstractmethod
+    async def delete_user(self, user: User) -> DeleteResult:
+        """Supprime un utilisateur"""
         pass

@@ -129,6 +129,17 @@ async def root():
     }
 
 
+@app.get("/health")
+async def health_check():
+    """Endpoint de health check pour Railway"""
+    return {
+        "status": "healthy",
+        "message": "Quiz API is running",
+        "version": "2.0.0",
+        "timestamp": "2024-01-01T00:00:00Z"
+    }
+
+
 @app.post("/users/register")
 async def register_user(request: UserCreateDTO):
     """Endpoint pour l'inscription d'un nouvel utilisateur"""

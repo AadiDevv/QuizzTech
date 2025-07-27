@@ -1,5 +1,5 @@
 from typing import Optional
-from application.interfaces.user_repository_interface import UserRepositoryInterface
+from application.interfaces.user_repository_interface import IUserRepository
 from domain.entities.user import User
 from domain.value_objects.email_validator import EmailValidator, create_email_validator
 from infrastructure.auth.jwt_service import JWTService
@@ -11,7 +11,7 @@ class AuthUseCase:
 
     def __init__(
         self,
-        user_repository: UserRepositoryInterface,
+        user_repository: IUserRepository,
         jwt_service: JWTService,
         email_validation_level: str = "standard",
     ):

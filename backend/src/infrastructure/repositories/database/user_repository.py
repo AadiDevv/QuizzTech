@@ -1,11 +1,11 @@
 from domain.entities.user import User
 from infrastructure.models.tortoise_models import User as UserModel
-from application.interfaces.user_repository_interface import UserRepositoryInterface
+from application.interfaces.user_repository_interface import IUserRepository
 from typing import Optional
 from tortoise.exceptions import IntegrityError
 
 
-class UserRepository(UserRepositoryInterface):
+class UserRepository(IUserRepository):
     """Repository pour la gestion des utilisateurs"""
 
     async def find_by_id(self, user_id: str) -> Optional[User]:
