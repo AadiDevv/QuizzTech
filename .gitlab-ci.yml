@@ -28,15 +28,12 @@ deploy:
   script:
     - railway up --service=$SVC_ID 
   before_script:
-     # Vérifier que le token est présent
     - |
       if [ -z "$RAILWAY_TOKEN" ]; then
         echo "ERROR: RAILWAY_TOKEN variable is not set"
         exit 1
       fi
-    # Debug : vérifier la longueur du token (à retirer après test)
     - echo "Token configured, length: ${#RAILWAY_TOKEN}"
-    # Railway CLI utilise automatiquement RAILWAY_TOKEN - pas besoin de login
     - railway whoami
   only: 
     - CI/CD
