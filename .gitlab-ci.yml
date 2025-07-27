@@ -39,5 +39,5 @@ deploy:
   script:
     - railway up --service=$SVC_ID
   only:
-    - CI/CD
+    - CI/CD 
 
