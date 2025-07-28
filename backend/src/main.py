@@ -307,7 +307,7 @@ async def get_all_user_stats(
     return await user_stats_controller.get_all_user_stats(current_user.user_id)
 
 @app.get("/stats", response_model=List[UserStatsResponseDTO])
-async def get_all_users_stats():
+async def get_stats_for_all_users():
     """
     Récupère les statistiques de tous les utilisateurs (non protégé)
     """

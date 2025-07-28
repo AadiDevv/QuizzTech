@@ -24,8 +24,6 @@ class CategoryResponseDTO(BaseModel):
         from_attributes = True
 
 
-
-
 class DifficultyCreateDTO(BaseModel):
     name: str
     xp_factor: float
