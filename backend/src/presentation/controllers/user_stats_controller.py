@@ -15,3 +15,6 @@ class UserStatsController:
 
     async def get_all_user_stats(self, user_id: int) -> List[UserStatsResponseDTO]:
         return await self.user_stats_usecase.get_all_user_stats(user_id)
+    
+    async def get_stats_for_all_users(self) -> List[UserStatsResponseDTO]:
+        return await self.user_stats_usecase.get_stats_for_all_users()

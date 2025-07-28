@@ -1,8 +1,9 @@
 from abc import ABC, abstractmethod
 from typing import List, Optional
+from application.dtos.types_dtos import CategoryResponseDTO, DifficultyResponseDTO
 from domain.entities.user import UserStats
 from application.dtos.userStats_dtos import UserStatsResponseDTO
-
+from infrastructure.models.tortoise_models import UserStats
 
 class IUserStatsRepository(ABC):
     @abstractmethod
@@ -15,6 +16,11 @@ class IUserStatsRepository(ABC):
         """Récupère toutes les stats d'un utilisateur"""
         pass
 
+    @abstractmethod
+    async def get_stats_for_all_users(self) -> List[UserStatsResponseDTO]:
+        """Récupère les stats de tous les utilisateurs"""
+        pass
+    
     @abstractmethod
     async def create_user_stats(self, stats: UserStats) -> UserStats:
         """Crée de nouvelles stats pour un utilisateur"""

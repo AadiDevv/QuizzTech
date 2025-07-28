@@ -11,6 +11,7 @@ class UserStatsFilter(TypedDict, total=False):
 
 class UserStatsResponseDTO(BaseModel):
     user_id: int
+    username: str
     category: Optional[CategoryResponseDTO]
     difficulty: Optional[DifficultyResponseDTO]
     total_quizzes: int
