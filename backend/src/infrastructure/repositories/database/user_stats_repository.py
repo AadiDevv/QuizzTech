@@ -12,9 +12,13 @@ from domain.entities.user import UserStats, User
 from domain.entities.types import Category, Difficulty, Level
 # DTO
 from application.dtos.userStats_dtos import UserStatsFilter
+from application.dtos.common import DeleteResult
+
 # ---
 from typing import List, Optional
 from tortoise.exceptions import IntegrityError
+from tortoise.transactions import in_transaction
+
 
 class UserStatsRepository(IUserStatsRepository):
     
@@ -226,3 +230,8 @@ class UserStatsRepository(IUserStatsRepository):
             level_id=stats.level.id,
             total_time_spent=stats.total_time_spent
         )
+    
+    #   Delete
+    async def delete_user_stats(self, user_id: int, **filter) -> DeleteResult:
+        async with in_transaction() as conn:
+            params = dict(**filter)

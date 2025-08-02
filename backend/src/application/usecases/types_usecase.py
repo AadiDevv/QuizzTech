@@ -27,7 +27,7 @@ class TypeUseCase:
         category = Category(
             id=0, name=dto.name, source=dto.source, external_id=dto.external_id
         )
-        await self.type_repository.cat_create_category(category)
+        await self.type_repository.cat_create(category)
         return category
         # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
         # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py

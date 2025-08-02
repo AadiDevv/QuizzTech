@@ -18,7 +18,7 @@ class ITypeRepository(ABC):
 
     #   Create
     @abstractmethod
-    async def cat_create_category(self, category: Category) -> Category:
+    async def cat_create(self, category: Category) -> Category:
         """Crée une nouvelle catégorie"""
         pass
         # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
@@ -26,13 +26,13 @@ class ITypeRepository(ABC):
 
     #   Update
     @abstractmethod
-    async def cat_update_category(self, category: Category) -> Category:
+    async def cat_update(self, category: Category) -> Category:
         """Met à jour une catégorie"""
         pass
         
     #   Delete
     @abstractmethod
-    async def cat_delete_categories(self, categories: List[Category]) -> DeleteResult:
+    async def cat_delete(self, categories_id: List[int]) -> DeleteResult:
         """Supprime une liste de catégories"""
         pass
 
@@ -62,6 +62,6 @@ class ITypeRepository(ABC):
 
     #   Delete
     @abstractmethod
-    async def diff_delete_difficulties(self, difficulties: List[Difficulty]) -> DeleteResult:
+    async def diff_delete_difficulties(self, difficulties_id: List[int]) -> DeleteResult:
         """Supprime une liste de difficultés"""
         pass

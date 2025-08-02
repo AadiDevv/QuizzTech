@@ -1,4 +1,7 @@
+from winreg import REG_SZ
+from tortoise import transactions
 from application.interfaces.type_repository_interface import ITypeRepository
+from application.dtos.common import DeleteResult
 from infrastructure.models.tortoise_models import (
     Category as CategoryModel,
     Difficulty as DifficultyModel,
@@ -7,9 +10,12 @@ from domain.entities.types import Category, Difficulty
 from typing import List, Optional
 from tortoise.functions import Count
 from tortoise.expressions import Q
-
+from tortoise.transactions import in_transaction
+from tortoise.exceptions import DoesNotExist
 
 class TypeRepository(ITypeRepository):
+    # === Category ===
+    #   Read
 
     async def cat_find_all(self, user_id: Optional[int] = None) -> List[Category]:
         if user_id:
@@ -54,7 +60,8 @@ class TypeRepository(ITypeRepository):
             else None
         )
 
-    async def cat_create_category(self, category: Category) -> Category:
+    #   Create
+    async def cat_create(self, category: Category) -> Category:
         category_model = await CategoryModel.create(
             name=category.name, source=category.source, external_id=category.external_id
         )
@@ -65,6 +72,53 @@ class TypeRepository(ITypeRepository):
             external_id=category_model.external_id,
         )
 
+    #   Update
+    async def cat_update(self, category: Category) -> Category:
+        async with in_transaction() as conn:
+
+            rows = await conn.execute_query(
+                """
+                UPDATE categories
+                SET name = %s, source = %s, external_id = %s 
+                WHERE id = %s
+                RETURNING id, name, source, external_id
+                """,
+                [category.name, category.source, category.external_id, category.id]
+            )
+            
+            if rows[0]: # row[0] = [{"id": 1, "name": "Nouveau nom", "source": "trivia", "external_id": "math_1"}]
+                cat = rows[0][0] #row[0][0] = {"id": 1, "name": "Nouveau nom", "source": "trivia", "external_id": "math_1"}
+                return Category(
+                    id=cat["id"],
+                    name= cat["name"],
+                    source= cat["source"], 
+                    external_id= cat["external_id"]
+                )
+            return 
+
+    #   Delete
+    async def cat_delete(self, names: List[str]) -> DeleteResult:
+        async with in_transaction() as conn:
+            result = await conn.execute_query(
+                """
+                DELETE FROM categories 
+                WHERE name = ANY(%s)
+                ON DELETE CASCADE
+                RETURNING id,name
+                """
+                ,
+                [cat_name for cat_name in names]
+            )
+            return DeleteResult(
+                success = True,
+                message = f"Categories {', '.join(row['name'] for row in result[0])} deleted successfully",
+                deleted_count = len(result[0])
+            )
+
+           
+
+    # === Difficulty ===
+    #   Read
     async def diff_find_all(self, user_id: Optional[int] = None) -> List[Difficulty]:
         if user_id:
             difficulties = await DifficultyModel.all().annotate(
@@ -93,6 +147,7 @@ class TypeRepository(ITypeRepository):
             else None
         )
 
+    #   Create
     async def diff_create_difficulty(self, difficulty: Difficulty) -> Difficulty:
         difficulty_model = await DifficultyModel.create(
             name=difficulty.name, xp_factor=difficulty.xp_factor
@@ -102,3 +157,44 @@ class TypeRepository(ITypeRepository):
             name=difficulty_model.name,
             xp_factor=difficulty_model.xp_factor,
         )
+
+    #   Update
+    async def diff_update(self, diffculty : Difficulty) -> Difficulty:
+        async with in_transaction() as conn:
+            row = await conn.execute_query(
+                """
+                UPDATE difficulties
+                name = %s, xp_factor = %s
+                WHERE id = %s
+                RETURNING id, name, xp_factor
+                """,
+                [diffculty.name, diffculty.xp_factor, diffculty.id]
+            )
+            if row[0]:
+                diff = row[0][0]
+                return Difficulty(
+                    id = diff["id"],
+                    name = diff["name"],
+                    xp_factor = diff["xp_factor"]
+                )
+            return
+    #   Delete
+    async def diff_delete(self,difficulties_names : List[str]) -> DeleteResult :
+
+        async with in_transaction() as conn :
+            result = await conn.execute_query(
+                """
+                DELETE FROM difficulties
+                WHERE name = ANY(%s)
+                ON DELETE CASCADE
+                RETURNING name, id
+                """
+                ,
+                [difficulty_name for difficulty_name in difficulties_names]
+            )
+
+            return DeleteResult(
+                success = True,
+                message = f"You have deleted {', '.join(row['name'] for row in result[0])}",
+                deleted_count = len(result[0])
+            )
