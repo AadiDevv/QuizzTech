@@ -44,6 +44,9 @@ from application.dtos.userQuizAttempt_dots import (
 from application.dtos.types_dtos import CategoryResponseDTO, DifficultyResponseDTO
 from application.dtos.userStats_dtos import UserStatsResponseDTO
 
+# Schemas Pydantic pour documentation Swagger
+from presentation.schemas.delete_schemas import DeleteStatsResponse, DeleteCategoriesRequest, DeleteDifficultiesRequest
+
 # =============================================================================
 # PRESENTATION LAYER - Controllers & Middleware
 # =============================================================================
@@ -316,3 +319,91 @@ async def get_all_user_stats(
     - Stats spécifiques (catégorie + difficulté)
     """
     return await user_stats_controller.get_all_user_stats(current_user.user_id)
+
+@app.delete("/users/stats", response_model=DeleteStatsResponse)
+async def delete_user_stats(
+    category_id: Optional[int] = None,
+    difficulty_id: Optional[int] = None,
+    current_user: UserFromToken = Depends(get_current_user)
+) -> dict:
+    """
+    Supprime les statistiques d'un utilisateur avec filtres optionnels
+    
+    Paramètres de requête :
+    - **category_id** (optionnel) : ID de la catégorie pour filtrer
+    - **difficulty_id** (optionnel) : ID de la difficulté pour filtrer
+    
+    Cas d'utilisation :
+    - Sans paramètre → supprime **TOUTES** les statistiques de l'utilisateur
+    - Avec category_id uniquement → supprime les stats de cette catégorie
+    - Avec difficulty_id uniquement → supprime les stats de cette difficulté
+    - Avec les deux → supprime les stats spécifiques à cette combinaison
+    
+    ⚠️ **Attention** : Cette action est irréversible !
+    """
+    # Passer tous les filtres, même les valeurs None
+    return await user_stats_controller.delete_user_stats(
+        current_user.user_id,
+        category_id=category_id,
+        difficulty_id=difficulty_id
+    )
+
+# =============================================================================
+# ROUTES USER MANAGEMENT (Authentification JWT requise)
+# =============================================================================
+
+@app.delete("/users/{user_id}", response_model=DeleteStatsResponse)
+async def delete_user(
+    user_id: str,
+    current_user: UserFromToken = Depends(get_current_user)
+) -> dict:
+    """
+    Supprime un utilisateur par son ID
+    
+    ⚠️ **Attention** : Cette action est irréversible !
+    ⚠️ **Sécurité** : Seuls les administrateurs ou l'utilisateur lui-même peuvent se supprimer
+    """
+    # Vérification basique : un utilisateur ne peut supprimer que son propre compte
+    # TODO: Ajouter une logique d'autorisation plus sophistiquée (rôles admin)
+    if current_user.user_id != user_id:
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=403, 
+            detail="Vous ne pouvez supprimer que votre propre compte"
+        )
+    
+    return await auth_controller.delete_user(user_id)
+
+# =============================================================================
+# ROUTES TYPES MANAGEMENT (Authentification JWT requise)
+# =============================================================================
+
+@app.delete("/types/categories", response_model=DeleteStatsResponse)
+async def delete_categories(
+    request: DeleteCategoriesRequest,
+    current_user: UserFromToken = Depends(get_current_user)
+) -> dict:
+    """
+    Supprime des catégories par leurs noms
+    
+    **Requête** : Liste des noms de catégories à supprimer
+    
+    ⚠️ **Attention** : Cette action est irréversible !
+    ⚠️ **Impact** : Toutes les données liées (quiz, statistiques, etc.) seront affectées
+    """
+    return await types_controller.delete_categories(request.category_names)
+
+@app.delete("/types/difficulties", response_model=DeleteStatsResponse)
+async def delete_difficulties(
+    request: DeleteDifficultiesRequest,
+    current_user: UserFromToken = Depends(get_current_user)
+) -> dict:
+    """
+    Supprime des difficultés par leurs noms
+    
+    **Requête** : Liste des noms de difficultés à supprimer
+    
+    ⚠️ **Attention** : Cette action est irréversible !
+    ⚠️ **Impact** : Toutes les données liées (quiz, statistiques, etc.) seront affectées
+    """
+    return await types_controller.delete_difficulties(request.difficulty_names)

@@ -52,3 +52,28 @@ class TypeUseCase:
         return difficultyResponse
         # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
         # /!\ Si utilisble -> supprimé le file domain/value_objects/quiz_constants.py
+
+    # ============== Suppression ========================
+    async def delete_categories(self, category_names: List[str]) -> dict:
+        """
+        Supprime des catégories par leurs noms
+        """
+        delete_result = await self.type_repository.cat_delete(category_names)
+        
+        return {
+            "success": delete_result.success,
+            "message": delete_result.message,
+            "deleted_count": delete_result.deleted_count
+        }
+
+    async def delete_difficulties(self, difficulty_names: List[str]) -> dict:
+        """
+        Supprime des difficultés par leurs noms
+        """
+        delete_result = await self.type_repository.diff_delete(difficulty_names)
+        
+        return {
+            "success": delete_result.success,
+            "message": delete_result.message,
+            "deleted_count": delete_result.deleted_count
+        }

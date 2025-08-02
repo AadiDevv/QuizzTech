@@ -125,3 +125,16 @@ class AuthUseCase:
         Vérifie un token JWT et retourne les informations utilisateur
         """
         return self.jwt_service.get_user_from_token(token)
+
+    async def delete_user(self, user_id: str) -> dict:
+        """
+        Supprime un utilisateur par son ID
+        """        
+        # Supprimer l'utilisateur directement
+        delete_result = await self.user_repository.delete_user(user_id)
+        
+        return {
+            "success": delete_result.success,
+            "message": delete_result.message,
+            "deleted_count": delete_result.deleted_count
+        }

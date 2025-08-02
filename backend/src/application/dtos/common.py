@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+@dataclass
 class DeleteResult:
     success: bool
     message: str

@@ -15,3 +15,7 @@ class UserStatsController:
 
     async def get_all_user_stats(self, user_id: int) -> List[UserStatsResponseDTO]:
         return await self.user_stats_usecase.get_all_user_stats(user_id)
+
+    async def delete_user_stats(self, user_id: int, **filters) -> dict:
+        """Supprime les statistiques d'un utilisateur avec filtres optionnels"""
+        return await self.user_stats_usecase.delete_user_stats(user_id, **filters)

@@ -6,7 +6,7 @@ from application.dtos.common import DeleteResult
 class ILevelRepository(ABC):
 
      #   Create
-    @abstractmethod
+    # @abstractmethod
     async def create_level(self, level: Level) -> Level:
         """Crée un niveau"""
         pass
@@ -40,6 +40,6 @@ class ILevelRepository(ABC):
     
     #   Delete
     @abstractmethod 
-    async def delete_levels(self, levels : List[Level]) -> DeleteResult:
-        """supprime une liste de niveaux"""
+    async def delete_levels(self, level_ids: List[int]) -> DeleteResult:
+        """supprime une liste de niveaux par leurs IDs"""
         pass

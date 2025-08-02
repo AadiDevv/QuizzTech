@@ -3,11 +3,14 @@ from infrastructure.models.tortoise_models import User as UserModel
 from application.interfaces.user_repository_interface import IUserRepository
 from typing import Optional
 from tortoise.exceptions import IntegrityError
+from application.dtos.common import DeleteResult
+from tortoise.transactions import in_transaction
 
 
 class UserRepository(IUserRepository):
     """Repository pour la gestion des utilisateurs"""
 
+    #   Read
     async def find_by_id(self, user_id: str) -> Optional[User]:
         user_model = await UserModel.get_or_none(id=user_id)
         if user_model is None:
@@ -40,6 +43,7 @@ class UserRepository(IUserRepository):
             id=user_model.id, username=user_model.username, email=user_model.email
         )
 
+    #   Create
     async def create_user(self, user_entity: User, password_hash: str) -> User:
         """
         Crée un utilisateur en base à partir d'une entité métier
@@ -76,3 +80,41 @@ class UserRepository(IUserRepository):
         """Récupère le hash du mot de passe pour la vérification (méthode utilitaire)"""
         user_model = await UserModel.filter(email=email).first()
         return user_model.password_hash if user_model else None
+
+    async def update_user(self, user: User) -> User:
+        """Met à jour un utilisateur"""
+        user_model = await UserModel.get(id=user.id)
+        
+        # Mise à jour des champs
+        user_model.email = user.email
+        user_model.username = user.username
+        if hasattr(user, 'is_active'):
+            user_model.is_active = user.is_active
+        
+        await user_model.save()
+        
+        return User(
+            id=user_model.id,
+            email=user_model.email,
+            username=user_model.username,
+            is_active=user_model.is_active,
+            created_at=user_model.created_at,
+            updated_at=user_model.updated_at,
+        )
+
+    async def delete_user(self, user_id: str) -> DeleteResult:
+        async with in_transaction() as conn:
+            result = await conn.execute_query(
+                """
+                DELETE FROM user
+                WHERE id = %s
+                RETURNING id
+                """,
+                [user_id]
+            )
+            deleted_count = len(result[0])
+            return DeleteResult(
+                success = deleted_count > 0,
+                message = f"User (ID: {user_id}) deleted successfully" if deleted_count > 0 else f"User (ID: {user_id}) not found",
+                deleted_count = deleted_count
+            )

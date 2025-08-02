@@ -234,4 +234,31 @@ class UserStatsRepository(IUserStatsRepository):
     #   Delete
     async def delete_user_stats(self, user_id: int, **filter) -> DeleteResult:
         async with in_transaction() as conn:
-            params = dict(**filter)
+            conditions = ["user_id = %s"]
+            params = [user_id]
+
+            for key, value in filter.items():
+                if value == None:
+                    conditions.append(f"{key} IS NULL")
+                else :
+                    conditions.append(f"{key} = %s")
+                    params.append(value)
+
+            where_clause = " AND ".join(conditions)
+            query = f"DELETE from user_stats WHERE {where_clause} RETURNING id"
+            result = await conn.execute_query(query, params)
+            deleted_ids = [row["id"] for row in result[0]]
+            deleted_count = len(deleted_ids)
+
+            if deleted_count == 0 :
+                return DeleteResult(
+                    success=False,
+                    message="Aucune statistique trouvée à supprimer.",
+                    deleted_count=deleted_count
+                )
+            else :
+                return DeleteResult(
+                    success=True,
+                    message=f"Suppression de {deleted_count} statistique(s) (IDs: {', '.join(map(str, deleted_ids))}) réussie.",
+                    deleted_count=deleted_count
+                )

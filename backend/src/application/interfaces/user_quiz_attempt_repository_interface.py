@@ -26,6 +26,6 @@ class IUserQuizAttemptRepository(ABC):
 
     #   Delete
     @abstractmethod
-    async def delete_user_quiz_attempts(self, user_quiz_attempts: List[UserQuizAttempt]) -> DeleteResult:
-        """Supprime une liste d'essais de quiz"""
+    async def delete_user_quiz_attempts(self, attempt_ids: List[int]) -> DeleteResult:
+        """Supprime une liste d'essais de quiz par leurs IDs"""
         pass

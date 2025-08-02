@@ -32,7 +32,7 @@ class ITypeRepository(ABC):
         
     #   Delete
     @abstractmethod
-    async def cat_delete(self, categories_id: List[int]) -> DeleteResult:
+    async def cat_delete(self, category_names: List[str]) -> DeleteResult:
         """Supprime une liste de catégories"""
         pass
 
@@ -56,12 +56,12 @@ class ITypeRepository(ABC):
 
     #   Update
     @abstractmethod
-    async def diff_update_difficulty(self, difficulty: Difficulty) -> Difficulty:
+    async def diff_update(self, difficulty: Difficulty) -> Difficulty:
         """Met à jour une difficulté"""
         pass
 
     #   Delete
     @abstractmethod
-    async def diff_delete_difficulties(self, difficulties_id: List[int]) -> DeleteResult:
+    async def diff_delete(self, difficulty_names: List[str]) -> DeleteResult:
         """Supprime une liste de difficultés"""
         pass

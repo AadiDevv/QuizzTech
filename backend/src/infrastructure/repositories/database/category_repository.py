@@ -1,4 +1,3 @@
-from winreg import REG_SZ
 from tortoise import transactions
 from application.interfaces.type_repository_interface import ITypeRepository
 from application.dtos.common import DeleteResult
@@ -97,22 +96,22 @@ class TypeRepository(ITypeRepository):
             return 
 
     #   Delete
-    async def cat_delete(self, names: List[str]) -> DeleteResult:
+    async def cat_delete(self, category_names: List[str]) -> DeleteResult:
         async with in_transaction() as conn:
             result = await conn.execute_query(
                 """
                 DELETE FROM categories 
                 WHERE name = ANY(%s)
-                ON DELETE CASCADE
                 RETURNING id,name
                 """
                 ,
-                [cat_name for cat_name in names]
+                [category_names]
             )
+            deleted_count = len(result[0])
             return DeleteResult(
-                success = True,
-                message = f"Categories {', '.join(row['name'] for row in result[0])} deleted successfully",
-                deleted_count = len(result[0])
+                success = deleted_count > 0,
+                message = f"Categories {', '.join(row['name'] for row in result[0])} deleted successfully" if deleted_count > 0 else "No categories found to delete",
+                deleted_count = deleted_count
             )
 
            
@@ -179,22 +178,20 @@ class TypeRepository(ITypeRepository):
                 )
             return
     #   Delete
-    async def diff_delete(self,difficulties_names : List[str]) -> DeleteResult :
-
-        async with in_transaction() as conn :
+    async def diff_delete(self, difficulty_names: List[str]) -> DeleteResult:
+        async with in_transaction() as conn:
             result = await conn.execute_query(
                 """
                 DELETE FROM difficulties
                 WHERE name = ANY(%s)
-                ON DELETE CASCADE
                 RETURNING name, id
                 """
                 ,
-                [difficulty_name for difficulty_name in difficulties_names]
+                [difficulty_names]
             )
-
+            deleted_count = len(result[0])
             return DeleteResult(
-                success = True,
-                message = f"You have deleted {', '.join(row['name'] for row in result[0])}",
-                deleted_count = len(result[0])
+                success = deleted_count > 0,
+                message = f"Difficulties {', '.join(row['name'] for row in result[0])} deleted successfully" if deleted_count > 0 else "No difficulties found to delete",
+                deleted_count = deleted_count
             )

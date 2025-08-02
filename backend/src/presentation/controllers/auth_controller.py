@@ -85,3 +85,14 @@ class AuthController:
             raise HTTPException(
                 status_code=500, detail=f"Erreur serveur lors de la connexion: {str(e)}"
             )
+
+    async def delete_user(self, user_id: str) -> dict:
+        """
+        Endpoint pour supprimer un utilisateur
+        """
+        try:
+            return await self.auth_usecase.delete_user(user_id)
+        except Exception as e:
+            raise HTTPException(
+                status_code=500, detail=f"Erreur serveur lors de la suppression: {str(e)}"
+            )

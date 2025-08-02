@@ -41,6 +41,6 @@ class IUserRepository(ABC):
         pass
 
     @abstractmethod
-    async def delete_user(self, user: User) -> DeleteResult:
-        """Supprime un utilisateur"""
+    async def delete_user(self, user_id: str) -> DeleteResult:
+        """Supprime un utilisateur par son ID"""
         pass

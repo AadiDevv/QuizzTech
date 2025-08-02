@@ -8,12 +8,12 @@ RUN apt-get update && \
 WORKDIR /app
 
 # Copie et installation des dépendances Python
-COPY backend/requirements.txt .
+COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copie du code source uniquement
-COPY backend/src/ src/
-COPY backend/migrate.py .
+COPY src/ src/
+COPY migrate.py .
 
 # Variables d'environnement par défaut
 ENV PORT=8000

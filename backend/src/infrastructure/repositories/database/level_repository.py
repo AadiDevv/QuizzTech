@@ -7,6 +7,10 @@ from infrastructure.models.tortoise_models import Level as LevelModel
 # Entity
 from domain.entities.types import Level
 
+# DTO
+from application.dtos.common import DeleteResult
+
+# ----
 from typing import List, Optional
 import asyncio
 
@@ -68,3 +72,56 @@ class LevelRepository(ILevelRepository):
     def clear_cache(self):
         """Nettoie le cache (utile pour les tests ou si les niveaux changent)"""
         self._levels_cache = None
+
+    async def create_level(self, level: Level) -> Level:
+        """Crée un niveau"""
+        level_model = await LevelModel.create(
+            name=level.name,
+            min_xp=level.min_xp,
+            max_xp=level.max_xp
+        )
+        
+        # Vider le cache car les niveaux ont changé
+        self.clear_cache()
+        
+        return Level(
+            id=level_model.id,
+            name=level_model.name,
+            min_xp=level_model.min_xp,
+            max_xp=level_model.max_xp
+        )
+
+    async def update_level(self, level: Level) -> Level:
+        """Met à jour un niveau"""
+        level_model = await LevelModel.get(id=level.id)
+        
+        level_model.name = level.name
+        level_model.min_xp = level.min_xp
+        level_model.max_xp = level.max_xp
+        
+        await level_model.save()
+        
+        # Vider le cache car les niveaux ont changé
+        self.clear_cache()
+        
+        return Level(
+            id=level_model.id,
+            name=level_model.name,
+            min_xp=level_model.min_xp,
+            max_xp=level_model.max_xp
+        )
+
+    async def delete_levels(self, level_ids: List[int]) -> DeleteResult:
+        """Supprime une liste de niveaux par leurs IDs"""
+        from application.dtos.common import DeleteResult
+        
+        deleted_count = await LevelModel.filter(id__in=level_ids).delete()
+        
+        # Vider le cache car les niveaux ont changé
+        self.clear_cache()
+        
+        return DeleteResult(
+            success=deleted_count > 0,
+            message=f"Suppression de {deleted_count} niveau(x) réussie" if deleted_count > 0 else "Aucun niveau trouvé à supprimer",
+            deleted_count=deleted_count
+        )
