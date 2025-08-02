@@ -19,6 +19,7 @@ class UserRepository(IUserRepository):
             id=user_model.id,
             email=user_model.email,
             username=user_model.username,
+            is_admin=user_model.is_admin or False
         )
 
     async def find_by_email(self, email: str) -> Optional[User]:
@@ -30,6 +31,7 @@ class UserRepository(IUserRepository):
             id=user_model.id,
             email=user_model.email,
             username=user_model.username,
+            is_admin=user_model.is_admin or False
         )
 
     async def find_by_username(self, username: str) -> Optional[User]:
@@ -40,7 +42,7 @@ class UserRepository(IUserRepository):
             return None
 
         return User(
-            id=user_model.id, username=user_model.username, email=user_model.email
+            id=user_model.id, username=user_model.username, email=user_model.email, is_admin=user_model.is_admin or False
         )
 
     #   Create
@@ -100,6 +102,7 @@ class UserRepository(IUserRepository):
             is_active=user_model.is_active,
             created_at=user_model.created_at,
             updated_at=user_model.updated_at,
+            is_admin=user_model.is_admin or False
         )
 
     async def delete_user(self, user_id: str) -> DeleteResult:

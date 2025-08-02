@@ -1,6 +1,7 @@
 from application.usecases.userStats_usecase import UserStatsUseCase
 from application.dtos.userStats_dtos import UserStatsResponseDTO
 from typing import Optional, List
+from fastapi import HTTPException
 
 class UserStatsController:
     def __init__(self, user_stats_usecase: UserStatsUseCase):

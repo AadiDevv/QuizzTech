@@ -114,7 +114,7 @@ user_attempt_controller = UserAttemptController(user_attempt_usecase)
 user_stats_controller = UserStatsController(user_stats_usecase)
 
 # MIDDLEWARE - Authentication
-get_current_user, get_current_user_optional = create_auth_dependency(jwt_service)
+get_current_user, get_current_user_optional, get_current_admin = create_auth_dependency(jwt_service)
 
 # =============================================================================
 # ROUTES PUBLIQUES (Sans authentification)
@@ -320,30 +320,34 @@ async def get_all_user_stats(
     """
     return await user_stats_controller.get_all_user_stats(current_user.user_id)
 
-@app.delete("/users/stats", response_model=DeleteStatsResponse)
+@app.delete("/users/{user_id}/stats", response_model=DeleteStatsResponse)
 async def delete_user_stats(
+    user_id: int,
+    current_admin: UserFromToken = Depends(get_current_admin),  # ✅ Middleware admin
     category_id: Optional[int] = None,
     difficulty_id: Optional[int] = None,
-    current_user: UserFromToken = Depends(get_current_user)
 ) -> dict:
     """
     Supprime les statistiques d'un utilisateur avec filtres optionnels
     
-    Paramètres de requête :
+    🔒 **ROUTE ADMIN UNIQUEMENT**
+    
+    Paramètres :
+    - **user_id** (path) : ID de l'utilisateur ciblé
     - **category_id** (optionnel) : ID de la catégorie pour filtrer
     - **difficulty_id** (optionnel) : ID de la difficulté pour filtrer
     
     Cas d'utilisation :
-    - Sans paramètre → supprime **TOUTES** les statistiques de l'utilisateur
-    - Avec category_id uniquement → supprime les stats de cette catégorie
-    - Avec difficulty_id uniquement → supprime les stats de cette difficulté
+    - Sans filtre → supprime **TOUTES** les statistiques de l'utilisateur
+    - Avec category_id → supprime les stats de cette catégorie
+    - Avec difficulty_id → supprime les stats de cette difficulté
     - Avec les deux → supprime les stats spécifiques à cette combinaison
     
     ⚠️ **Attention** : Cette action est irréversible !
     """
-    # Passer tous les filtres, même les valeurs None
+    # Plus besoin de vérifier is_admin, c'est fait par le middleware
     return await user_stats_controller.delete_user_stats(
-        current_user.user_id,
+        user_id,
         category_id=category_id,
         difficulty_id=difficulty_id
     )
@@ -363,28 +367,43 @@ async def delete_user(
     ⚠️ **Attention** : Cette action est irréversible !
     ⚠️ **Sécurité** : Seuls les administrateurs ou l'utilisateur lui-même peuvent se supprimer
     """
-    # Vérification basique : un utilisateur ne peut supprimer que son propre compte
-    # TODO: Ajouter une logique d'autorisation plus sophistiquée (rôles admin)
-    if current_user.user_id != user_id:
+    # Vérification : admin OU utilisateur supprime son propre compte
+    if not current_user.is_admin and current_user.user_id != int(user_id):
         from fastapi import HTTPException
         raise HTTPException(
             status_code=403, 
-            detail="Vous ne pouvez supprimer que votre propre compte"
+            detail="Vous ne pouvez supprimer que votre propre compte (ou être admin)"
         )
     
+    return await auth_controller.delete_user(user_id)
+
+@app.delete("/admin/users/{user_id}", response_model=DeleteStatsResponse)
+async def admin_delete_user(
+    user_id: str,
+    current_admin: UserFromToken = Depends(get_current_admin)
+) -> dict:
+    """
+    Supprime n'importe quel utilisateur (ADMIN UNIQUEMENT)
+    
+    🔒 **ROUTE ADMIN UNIQUEMENT**
+    
+    ⚠️ **Attention** : Cette action est irréversible !
+    """
     return await auth_controller.delete_user(user_id)
 
 # =============================================================================
 # ROUTES TYPES MANAGEMENT (Authentification JWT requise)
 # =============================================================================
 
-@app.delete("/types/categories", response_model=DeleteStatsResponse)
+@app.delete("/admin/types/categories", response_model=DeleteStatsResponse)
 async def delete_categories(
     request: DeleteCategoriesRequest,
-    current_user: UserFromToken = Depends(get_current_user)
+    current_admin: UserFromToken = Depends(get_current_admin)
 ) -> dict:
     """
     Supprime des catégories par leurs noms
+    
+    🔒 **ROUTE ADMIN UNIQUEMENT**
     
     **Requête** : Liste des noms de catégories à supprimer
     
@@ -393,13 +412,15 @@ async def delete_categories(
     """
     return await types_controller.delete_categories(request.category_names)
 
-@app.delete("/types/difficulties", response_model=DeleteStatsResponse)
+@app.delete("/admin/types/difficulties", response_model=DeleteStatsResponse)
 async def delete_difficulties(
     request: DeleteDifficultiesRequest,
-    current_user: UserFromToken = Depends(get_current_user)
+    current_admin: UserFromToken = Depends(get_current_admin)
 ) -> dict:
     """
     Supprime des difficultés par leurs noms
+    
+    🔒 **ROUTE ADMIN UNIQUEMENT**
     
     **Requête** : Liste des noms de difficultés à supprimer
     

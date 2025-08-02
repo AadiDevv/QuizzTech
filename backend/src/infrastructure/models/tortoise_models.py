@@ -24,6 +24,7 @@ class User(Model):
     email = fields.CharField(max_length=255, unique=True)
     username = fields.CharField(max_length=100, unique=True)
     password_hash = fields.CharField(max_length=255)
+    is_admin = fields.BooleanField(default=False)
 
     # Métadonnées
     created_at = fields.DatetimeField(auto_now_add=True)

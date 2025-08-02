@@ -79,6 +79,7 @@ class JWTService:
             "user_id": int(user_id),
             "email": payload.get("email"),
             "username": payload.get("username"),
+            "is_admin": payload.get("is_admin") or False,
         }
 
     def hash_password(self, password: str) -> str:
