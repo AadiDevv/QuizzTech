@@ -234,21 +234,23 @@ class UserStatsRepository(IUserStatsRepository):
     #   Delete
     async def delete_user_stats(self, user_id: int, **filter) -> DeleteResult:
         async with in_transaction() as conn:
-            conditions = ["user_id = %s"]
+            conditions = ["user_id = $1"]
             params = [user_id]
+            param_index = 2
 
             for key, value in filter.items():
                 if value == None:
                     conditions.append(f"{key} IS NULL")
                 else :
-                    conditions.append(f"{key} = %s")
+                    conditions.append(f"{key} = ${param_index}")
                     params.append(value)
+                    param_index += 1
 
             where_clause = " AND ".join(conditions)
             query = f"DELETE from user_stats WHERE {where_clause} RETURNING id"
             result = await conn.execute_query(query, params)
-            deleted_ids = [row["id"] for row in result[0]]
-            deleted_count = len(deleted_ids)
+            deleted_ids = [row["id"] for row in result[1]]
+            deleted_count = result[0]
 
             if deleted_count == 0 :
                 return DeleteResult(

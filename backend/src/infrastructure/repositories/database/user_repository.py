@@ -11,7 +11,7 @@ class UserRepository(IUserRepository):
     """Repository pour la gestion des utilisateurs"""
 
     #   Read
-    async def find_by_id(self, user_id: str) -> Optional[User]:
+    async def find_by_id(self, user_id: int) -> Optional[User]:
         user_model = await UserModel.get_or_none(id=user_id)
         if user_model is None:
             return None
@@ -105,19 +105,21 @@ class UserRepository(IUserRepository):
             is_admin=user_model.is_admin or False
         )
 
-    async def delete_user(self, user_id: str) -> DeleteResult:
+    async def delete_user(self, user_id: int) -> DeleteResult:
         async with in_transaction() as conn:
             result = await conn.execute_query(
                 """
-                DELETE FROM user
-                WHERE id = %s
+                DELETE FROM users
+                WHERE id = $1
                 RETURNING id
                 """,
                 [user_id]
             )
-            deleted_count = len(result[0])
+            deleted_count = result[0]
+            print("Résultat de la requête DELETE :", result)
+            # Résultat de la requête DELETE : (1, [<Record id=11>])
             return DeleteResult(
                 success = deleted_count > 0,
-                message = f"User (ID: {user_id}) deleted successfully" if deleted_count > 0 else f"User (ID: {user_id}) not found",
+                message = f"User (ID: {', '.join(str(register['id']) for register in result[1])}) deleted successfully" if deleted_count > 0 else f"User (ID: {user_id}) not found",
                 deleted_count = deleted_count
             )

@@ -89,7 +89,7 @@ class AuthController:
                 status_code=500, detail=f"Erreur serveur lors de la connexion: {str(e)}"
             )
 
-    async def delete_user(self, user_id: str) -> dict:
+    async def delete_user(self, user_id: int) -> dict:
         """
         Endpoint pour supprimer un utilisateur
         """

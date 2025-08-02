@@ -78,15 +78,15 @@ class TypeRepository(ITypeRepository):
             rows = await conn.execute_query(
                 """
                 UPDATE categories
-                SET name = %s, source = %s, external_id = %s 
-                WHERE id = %s
+                SET name = $1, source = $2, external_id = $3 
+                WHERE id = $4
                 RETURNING id, name, source, external_id
                 """,
                 [category.name, category.source, category.external_id, category.id]
             )
             
-            if rows[0]: # row[0] = [{"id": 1, "name": "Nouveau nom", "source": "trivia", "external_id": "math_1"}]
-                cat = rows[0][0] #row[0][0] = {"id": 1, "name": "Nouveau nom", "source": "trivia", "external_id": "math_1"}
+            if rows[0]>0: # row[0] = [{"id": 1, "name": "Nouveau nom", "source": "trivia", "external_id": "math_1"}]
+                cat = rows[1][0] #row[0][0] = {"id": 1, "name": "Nouveau nom", "source": "trivia", "external_id": "math_1"}
                 return Category(
                     id=cat["id"],
                     name= cat["name"],
@@ -101,16 +101,16 @@ class TypeRepository(ITypeRepository):
             result = await conn.execute_query(
                 """
                 DELETE FROM categories 
-                WHERE name = ANY(%s)
+                WHERE name = ANY($1)
                 RETURNING id,name
                 """
                 ,
                 [category_names]
             )
-            deleted_count = len(result[0])
+            deleted_count = result[0]
             return DeleteResult(
                 success = deleted_count > 0,
-                message = f"Categories {', '.join(row['name'] for row in result[0])} deleted successfully" if deleted_count > 0 else "No categories found to delete",
+                message = f"Categories {', '.join(row['name'] for row in result[1])} deleted successfully" if deleted_count > 0 else "No categories found to delete",
                 deleted_count = deleted_count
             )
 
@@ -163,14 +163,14 @@ class TypeRepository(ITypeRepository):
             row = await conn.execute_query(
                 """
                 UPDATE difficulties
-                name = %s, xp_factor = %s
-                WHERE id = %s
+                SET name = $1, xp_factor = $2
+                WHERE id = $3
                 RETURNING id, name, xp_factor
                 """,
                 [diffculty.name, diffculty.xp_factor, diffculty.id]
             )
-            if row[0]:
-                diff = row[0][0]
+            if row[0]>0 :
+                diff = row[1][0]
                 return Difficulty(
                     id = diff["id"],
                     name = diff["name"],
@@ -183,15 +183,15 @@ class TypeRepository(ITypeRepository):
             result = await conn.execute_query(
                 """
                 DELETE FROM difficulties
-                WHERE name = ANY(%s)
+                WHERE name = ANY($1)
                 RETURNING name, id
                 """
                 ,
                 [difficulty_names]
             )
-            deleted_count = len(result[0])
+            deleted_count = len(result)
             return DeleteResult(
                 success = deleted_count > 0,
-                message = f"Difficulties {', '.join(row['name'] for row in result[0])} deleted successfully" if deleted_count > 0 else "No difficulties found to delete",
+                message = f"Difficulties {', '.join(row['name'] for row in result[1])} deleted successfully" if deleted_count > 0 else "No difficulties found to delete",
                 deleted_count = deleted_count
             )

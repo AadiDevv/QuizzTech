@@ -358,28 +358,20 @@ async def delete_user_stats(
 
 @app.delete("/users/{user_id}", response_model=DeleteStatsResponse)
 async def delete_user(
-    user_id: str,
     current_user: UserFromToken = Depends(get_current_user)
 ) -> dict:
     """
     Supprime un utilisateur par son ID
     
     ⚠️ **Attention** : Cette action est irréversible !
-    ⚠️ **Sécurité** : Seuls les administrateurs ou l'utilisateur lui-même peuvent se supprimer
+    ⚠️ **Sécurité** : Seuls les utilisateurs peuvent se supprimer eux même ou être admin
     """
-    # Vérification : admin OU utilisateur supprime son propre compte
-    if not current_user.is_admin and current_user.user_id != int(user_id):
-        from fastapi import HTTPException
-        raise HTTPException(
-            status_code=403, 
-            detail="Vous ne pouvez supprimer que votre propre compte (ou être admin)"
-        )
-    
-    return await auth_controller.delete_user(user_id)
+
+    return await auth_controller.delete_user(current_user.user_id)
 
 @app.delete("/admin/users/{user_id}", response_model=DeleteStatsResponse)
 async def admin_delete_user(
-    user_id: str,
+    user_id: int,
     current_admin: UserFromToken = Depends(get_current_admin)
 ) -> dict:
     """

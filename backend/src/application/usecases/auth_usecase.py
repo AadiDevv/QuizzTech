@@ -126,7 +126,7 @@ class AuthUseCase:
         """
         return self.jwt_service.get_user_from_token(token)
 
-    async def delete_user(self, user_id: str) -> dict:
+    async def delete_user(self, user_id: int) -> dict:
         """
         Supprime un utilisateur par son ID
         """        

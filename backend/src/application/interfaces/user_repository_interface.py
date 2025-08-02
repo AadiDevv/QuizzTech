@@ -11,7 +11,7 @@ class IUserRepository(ABC):
     """
 
     @abstractmethod
-    async def find_by_id(self, user_id: str) -> User:
+    async def find_by_id(self, user_id: int) -> User:
         """Récupère un utilisateur par son ID"""
         pass
 
@@ -41,6 +41,6 @@ class IUserRepository(ABC):
         pass
 
     @abstractmethod
-    async def delete_user(self, user_id: str) -> DeleteResult:
+    async def delete_user(self, user_id: int) -> DeleteResult:
         """Supprime un utilisateur par son ID"""
         pass
