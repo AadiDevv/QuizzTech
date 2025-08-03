@@ -15,6 +15,7 @@ class UserCreateDTO(BaseModel):
     username: str
     email: EmailStr
     password: str  # Mot de passe en clair, à hasher avant stockage
+    is_admin: Optional[bool]=False
 
     class Config:
         json_schema_extra = {
@@ -22,6 +23,7 @@ class UserCreateDTO(BaseModel):
                 "username": "toto",
                 "email": "john@gmail.com",
                 "password": "123456789",
+                "is_admin": False,
             }
         }
 
@@ -45,7 +47,7 @@ class UserReadDTO(BaseModel):
     email: EmailStr
     is_active: bool = True
     created_at: Optional[str] = None
-
+    is_admin: Optional[bool]=False
     class Config:
         json_schema_extra = {
             "example": {
@@ -54,6 +56,7 @@ class UserReadDTO(BaseModel):
                 "email": "john@gmail.com",
                 "is_active": True,
                 "created_at": "2024-01-15T10:30:00",
+                "is_admin": False,
             }
         }
 
@@ -70,6 +73,7 @@ class TokenResponse(BaseModel):
     token_type: str
     expires_in: int  # en secondes
     user: UserReadDTO
+    is_admin: Optional[bool]=False
 
     class Config:
         json_schema_extra = {
@@ -83,6 +87,7 @@ class TokenResponse(BaseModel):
                     "email": "john@example.com",
                     "is_active": True,
                     "created_at": "2024-01-15T10:30:00",
+                    "is_admin": False,
                 },
             }
         }
@@ -94,3 +99,4 @@ class UserFromToken(BaseModel):
     user_id: int
     email: str
     username: str
+    is_admin: Optional[bool]=False

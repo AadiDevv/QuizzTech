@@ -77,4 +77,17 @@ def create_auth_dependency(jwt_service: JWTService):
     ) -> Optional[UserFromToken]:
         return auth_middleware.get_current_user_optional(credentials)
 
-    return get_current_user, get_current_user_optional
+    def get_current_admin(
+        current_user: UserFromToken = Depends(get_current_user)
+    ) -> UserFromToken:
+        """
+        Dépendance FastAPI pour vérifier qu'un utilisateur est admin
+        """
+        if not current_user.is_admin:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Privilèges administrateur requis"
+            )
+        return current_user
+
+    return get_current_user, get_current_user_optional, get_current_admin

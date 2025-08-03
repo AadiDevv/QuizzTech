@@ -1,0 +1,50 @@
+# Fichiers de développement
+.git/
+.gitignore
+README.md
+*.md
+.vscode/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.git
+.mypy_cache
+.pytest_cache
+.hypothesis
+
+# Fichiers de configuration locaux
+.env
+.env.local
+.env.*.local
+
+# Fichiers de documentation
+documentation/
+*.md
+
+# Fichiers de test
+test_*.py
+*_test.py
+tests/
+
+# Fichiers temporaires
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
+
+# Frontend (déployé séparément)
+frontend/ 

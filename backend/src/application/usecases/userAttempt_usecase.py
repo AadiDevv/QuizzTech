@@ -1,7 +1,7 @@
 # Interface
 from application.interfaces.user_quiz_attempt_repository_interface import IUserQuizAttemptRepository
 from application.interfaces.user_stats_repository_interface import IUserStatsRepository
-from application.interfaces.user_repository_interface import UserRepositoryInterface
+from application.interfaces.user_repository_interface import IUserRepository
 from application.interfaces.type_repository_interface import ITypeRepository
 from application.interfaces.level_repository_interface import ILevelRepository
 
@@ -26,7 +26,7 @@ class UserAttemptUseCase:
         self,
         quiz_attempt_repo: IUserQuizAttemptRepository,
         user_stats_repo: IUserStatsRepository,
-        user_repo: UserRepositoryInterface,
+        user_repo: IUserRepository,
         type_repo: ITypeRepository,
         level_repo: ILevelRepository,
         user_stats_usecase: 'UserStatsUseCase',

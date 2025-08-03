@@ -7,13 +7,13 @@ from .types import Category, Difficulty, Level
 @dataclass
 class User:
     """Entité User avec logique métier d'authentification"""
-
+    id: int
     username: str
     email: str
-    id: int
     is_active: bool = True
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+    is_admin: Optional[bool]=False
 
     def is_valid_email(self) -> bool:
         """Vérifie si l'email a un format valide (logique métier)"""
@@ -33,7 +33,7 @@ class User:
 
     def to_jwt_payload(self) -> dict:
         """Génère le payload JWT pour cet utilisateur (logique métier)"""
-        return {"sub": str(self.id), "email": self.email, "username": self.username}
+        return {"sub": str(self.id), "email": self.email, "username": self.username, "is_admin": self.is_admin or False}
 
     @staticmethod
     def validate_password(password: str) -> bool:

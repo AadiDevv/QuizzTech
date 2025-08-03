@@ -45,6 +45,9 @@ from application.dtos.userQuizAttempt_dots import (
 from application.dtos.types_dtos import CategoryResponseDTO, DifficultyResponseDTO
 from application.dtos.userStats_dtos import UserStatsResponseDTO
 
+# Schemas Pydantic pour documentation Swagger
+from presentation.schemas.delete_schemas import DeleteStatsResponse, DeleteCategoriesRequest, DeleteDifficultiesRequest
+
 # =============================================================================
 # PRESENTATION LAYER - Controllers & Middleware
 # =============================================================================
@@ -120,7 +123,7 @@ user_attempt_controller = UserAttemptController(user_attempt_usecase)
 user_stats_controller = UserStatsController(user_stats_usecase)
 
 # MIDDLEWARE - Authentication
-get_current_user, get_current_user_optional = create_auth_dependency(jwt_service)
+get_current_user, get_current_user_optional, get_current_admin = create_auth_dependency(jwt_service)
 
 # =============================================================================
 # ROUTES PUBLIQUES (Sans authentification)
@@ -135,6 +138,17 @@ async def root():
         "version": "2.0.0",
         "docs": "/docs",
         "authentication": "JWT Bearer Token required for protected routes",
+    }
+
+
+@app.get("/health")
+async def health_check():
+    """Endpoint de health check pour Railway"""
+    return {
+        "status": "healthy",
+        "message": "Quiz API is running",
+        "version": "2.0.0",
+        "timestamp": "2024-01-01T00:00:00Z"
     }
 
 
@@ -314,6 +328,107 @@ async def get_all_user_stats(
     - Stats spécifiques (catégorie + difficulté)
     """
     return await user_stats_controller.get_all_user_stats(current_user.user_id)
+
+@app.delete("/users/{user_id}/stats", response_model=DeleteStatsResponse)
+async def delete_user_stats(
+    user_id: int,
+    current_admin: UserFromToken = Depends(get_current_admin),  # ✅ Middleware admin
+    category_id: Optional[int] = None,
+    difficulty_id: Optional[int] = None,
+) -> dict:
+    """
+    Supprime les statistiques d'un utilisateur avec filtres optionnels
+    
+    🔒 **ROUTE ADMIN UNIQUEMENT**
+    
+    Paramètres :
+    - **user_id** (path) : ID de l'utilisateur ciblé
+    - **category_id** (optionnel) : ID de la catégorie pour filtrer
+    - **difficulty_id** (optionnel) : ID de la difficulté pour filtrer
+    
+    Cas d'utilisation :
+    - Sans filtre → supprime **TOUTES** les statistiques de l'utilisateur
+    - Avec category_id → supprime les stats de cette catégorie
+    - Avec difficulty_id → supprime les stats de cette difficulté
+    - Avec les deux → supprime les stats spécifiques à cette combinaison
+    
+    ⚠️ **Attention** : Cette action est irréversible !
+    """
+    # Plus besoin de vérifier is_admin, c'est fait par le middleware
+    return await user_stats_controller.delete_user_stats(
+        user_id,
+        category_id=category_id,
+        difficulty_id=difficulty_id
+    )
+
+# =============================================================================
+# ROUTES USER MANAGEMENT (Authentification JWT requise)
+# =============================================================================
+
+@app.delete("/users/{user_id}", response_model=DeleteStatsResponse)
+async def delete_user(
+    current_user: UserFromToken = Depends(get_current_user)
+) -> dict:
+    """
+    Supprime un utilisateur par son ID
+    
+    ⚠️ **Attention** : Cette action est irréversible !
+    ⚠️ **Sécurité** : Seuls les utilisateurs peuvent se supprimer eux même ou être admin
+    """
+
+    return await auth_controller.delete_user(current_user.user_id)
+
+@app.delete("/admin/users/{user_id}", response_model=DeleteStatsResponse)
+async def admin_delete_user(
+    user_id: int,
+    current_admin: UserFromToken = Depends(get_current_admin)
+) -> dict:
+    """
+    Supprime n'importe quel utilisateur (ADMIN UNIQUEMENT)
+    
+    🔒 **ROUTE ADMIN UNIQUEMENT**
+    
+    ⚠️ **Attention** : Cette action est irréversible !
+    """
+    return await auth_controller.delete_user(user_id)
+
+# =============================================================================
+# ROUTES TYPES MANAGEMENT (Authentification JWT requise)
+# =============================================================================
+
+@app.delete("/admin/types/categories", response_model=DeleteStatsResponse)
+async def delete_categories(
+    request: DeleteCategoriesRequest,
+    current_admin: UserFromToken = Depends(get_current_admin)
+) -> dict:
+    """
+    Supprime des catégories par leurs noms
+    
+    🔒 **ROUTE ADMIN UNIQUEMENT**
+    
+    **Requête** : Liste des noms de catégories à supprimer
+    
+    ⚠️ **Attention** : Cette action est irréversible !
+    ⚠️ **Impact** : Toutes les données liées (quiz, statistiques, etc.) seront affectées
+    """
+    return await types_controller.delete_categories(request.category_names)
+
+@app.delete("/admin/types/difficulties", response_model=DeleteStatsResponse)
+async def delete_difficulties(
+    request: DeleteDifficultiesRequest,
+    current_admin: UserFromToken = Depends(get_current_admin)
+) -> dict:
+    """
+    Supprime des difficultés par leurs noms
+    
+    🔒 **ROUTE ADMIN UNIQUEMENT**
+    
+    **Requête** : Liste des noms de difficultés à supprimer
+    
+    ⚠️ **Attention** : Cette action est irréversible !
+    ⚠️ **Impact** : Toutes les données liées (quiz, statistiques, etc.) seront affectées
+    """
+    return await types_controller.delete_difficulties(request.difficulty_names)
 
 @app.get("/stats", response_model=List[UserStatsResponseDTO])
 async def get_stats_for_all_users():

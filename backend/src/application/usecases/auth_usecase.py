@@ -1,5 +1,5 @@
 from typing import Optional
-from application.interfaces.user_repository_interface import UserRepositoryInterface
+from application.interfaces.user_repository_interface import IUserRepository
 from domain.entities.user import User
 from domain.value_objects.email_validator import EmailValidator, create_email_validator
 from infrastructure.auth.jwt_service import JWTService
@@ -11,7 +11,7 @@ class AuthUseCase:
 
     def __init__(
         self,
-        user_repository: UserRepositoryInterface,
+        user_repository: IUserRepository,
         jwt_service: JWTService,
         email_validation_level: str = "standard",
     ):
@@ -125,3 +125,21 @@ class AuthUseCase:
         Vérifie un token JWT et retourne les informations utilisateur
         """
         return self.jwt_service.get_user_from_token(token)
+
+    async def delete_user(self, user_id: int) -> dict:
+        """
+        Supprime un utilisateur par son ID
+        """        
+        # Supprimer l'utilisateur directement
+        delete_result = await self.user_repository.delete_user(user_id)
+        
+        return {
+            "success": delete_result.success,
+            "message": delete_result.message,
+            "deleted_count": delete_result.deleted_count
+        }
+    async def update_user(self, user  : User) -> dict:
+        """
+        Met à jour un utilisateur par son ID
+        """
+        return await self.user_repository.update_user(user)

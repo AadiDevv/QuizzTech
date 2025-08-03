@@ -20,3 +20,12 @@ class TypeController:
 
     async def create_difficulty(self, dto: DifficultyCreateDTO):
         return await self.types_usecase.create_difficulty(dto)
+
+    # ============== Suppression ========================
+    async def delete_categories(self, category_names: List[str]) -> dict:
+        """Supprime des catégories par leurs noms"""
+        return await self.types_usecase.delete_categories(category_names)
+
+    async def delete_difficulties(self, difficulty_names: List[str]) -> dict:
+        """Supprime des difficultés par leurs noms"""
+        return await self.types_usecase.delete_difficulties(difficulty_names)

@@ -1,0 +1,24 @@
+name: CI Pipeline
+
+# --- MAIN PARAMS ---
+on: 
+  push:
+    branches: [CI/CD]
+  pull_request:
+    branches: [CI/CD]
+#--- JOBS ---
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: 
+      run: |
+        cd backend
+        docker-compose build
+        docker-compose run --rm api python -m pytest
+
+    

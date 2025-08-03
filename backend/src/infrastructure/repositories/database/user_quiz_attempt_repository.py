@@ -18,6 +18,7 @@ from domain.entities.types import Category, Difficulty
 # ---
 from typing import List, Optional
 from tortoise.exceptions import IntegrityError
+from application.dtos.common import DeleteResult
 
 
 class UserQuizAttemptRepository(IUserQuizAttemptRepository):
@@ -114,4 +115,37 @@ class UserQuizAttemptRepository(IUserQuizAttemptRepository):
             time_taken_seconds=model.time_taken_seconds,
             xp_earned=model.xp_earned,
             attempted_at=model.attempted_at,
+        )
+
+    async def update_user_quiz_attempt(self, user_quiz_attempt: UserQuizAttempt) -> UserQuizAttempt:
+        """Met à jour un essai de quiz"""
+        # Vérifier que l'ID existe
+        if not user_quiz_attempt.id:
+            raise ValueError("L'ID de la tentative est requis pour la mise à jour")
+
+        # Mettre à jour le modèle
+        await UserQuizAttemptModel.filter(id=user_quiz_attempt.id).update(
+            correct_answers=user_quiz_attempt.correct_answers,
+            time_taken_seconds=user_quiz_attempt.time_taken_seconds,
+            xp_earned=user_quiz_attempt.xp_earned,
+            attempted_at=user_quiz_attempt.attempted_at
+        )
+
+        # Recharger le modèle avec les relations pour le retour
+        updated_model = await UserQuizAttemptModel.get(
+            id=user_quiz_attempt.id
+        ).prefetch_related("user", "category", "difficulty")
+
+        return await self._convert_to_entity(updated_model)
+
+    async def delete_user_quiz_attempts(self, attempt_ids: List[int]) -> DeleteResult:
+        """Supprime une liste d'essais de quiz par leurs IDs"""
+        # Supprimer les tentatives
+        deleted_count = await UserQuizAttemptModel.filter(id__in=attempt_ids).delete()
+        
+        return DeleteResult(
+            success=deleted_count > 0,
+            message=f"Suppression de {deleted_count} tentative(s) réussie" if deleted_count > 0 
+                    else "Aucune tentative trouvée à supprimer",
+            deleted_count=deleted_count
         )

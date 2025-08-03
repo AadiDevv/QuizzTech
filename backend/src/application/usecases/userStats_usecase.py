@@ -109,6 +109,25 @@ class UserStatsUseCase:
         
         return response_object
     
+    # ============== Suppression ========================
+    async def delete_user_stats(self, user_id: int, **filters) -> dict:
+        """
+        Supprime les statistiques d'un utilisateur avec filtres optionnels
+        - Sans filtre → supprime toutes les stats de l'utilisateur
+        - Avec category_id → supprime les stats pour une catégorie
+        - Avec difficulty_id → supprime les stats pour une difficulté  
+        - Avec les deux → supprime les stats spécifiques
+        """
+        # Supprimer via le repository (passer tous les filtres, même les None)
+        delete_result = await self.user_stats_repo.delete_user_stats(user_id, **filters)
+        
+        # Convertir en réponse appropriée pour l'API
+        return {
+            "success": delete_result.success,
+            "message": delete_result.message,
+            "deleted_count": delete_result.deleted_count
+        }
+
     # ============== Methodes utilitaires ========================
     def _convert_to_dto_response(self, stats: UserStats) -> UserStatsResponseDTO:
         return UserStatsResponseDTO(

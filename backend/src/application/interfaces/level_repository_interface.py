@@ -1,9 +1,17 @@
 from abc import ABC, abstractmethod
 from typing import List, Optional
 from domain.entities.types import Level
-
+from application.dtos.common import DeleteResult
 
 class ILevelRepository(ABC):
+
+     #   Create
+    # @abstractmethod
+    async def create_level(self, level: Level) -> Level:
+        """Crée un niveau"""
+        pass
+    
+    #   Read
     @abstractmethod
     async def get_all_levels(self) -> List[Level]:
         """Récupère tous les niveaux"""
@@ -22,4 +30,16 @@ class ILevelRepository(ABC):
     @abstractmethod
     async def get_default_level(self) -> Level:
         """Récupère le niveau par défaut (niveau 1)"""
+        pass
+
+    #   Update
+    @abstractmethod
+    async def update_level(self, level: Level) -> Level:
+        """Met à jour un niveau"""
+        pass
+    
+    #   Delete
+    @abstractmethod 
+    async def delete_levels(self, level_ids: List[int]) -> DeleteResult:
+        """supprime une liste de niveaux par leurs IDs"""
         pass

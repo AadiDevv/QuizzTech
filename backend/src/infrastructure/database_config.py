@@ -25,7 +25,7 @@ TORTOISE_ORM = {
     "connections": {"default": os.getenv("DB_URL", "sqlite://db.sqlite3")},
     "apps": {
         "models": {
-            "models": ["infrastructure.models.tortoise_models", "aerich.models"],
+            "models": ["src.infrastructure.models.tortoise_models", "aerich.models"],
             "default_connection": "default",
         },
     },

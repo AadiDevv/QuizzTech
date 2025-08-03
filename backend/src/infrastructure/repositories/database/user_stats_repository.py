@@ -13,9 +13,14 @@ from domain.entities.user import UserStats, User
 from domain.entities.types import Category, Difficulty, Level
 # DTO
 from application.dtos.userStats_dtos import UserStatsFilter, UserStatsResponseDTO
+from application.dtos.userStats_dtos import UserStatsFilter
+from application.dtos.common import DeleteResult
+
 # ---
 from typing import List, Optional
 from tortoise.exceptions import IntegrityError
+from tortoise.transactions import in_transaction
+
 
 class UserStatsRepository(IUserStatsRepository):
     
@@ -273,3 +278,36 @@ class UserStatsRepository(IUserStatsRepository):
             return "Moyen"
         else:
             return "À améliorer"
+    #   Delete
+    async def delete_user_stats(self, user_id: int, **filter) -> DeleteResult:
+        async with in_transaction() as conn:
+            conditions = ["user_id = $1"]
+            params = [user_id]
+            param_index = 2
+
+            for key, value in filter.items():
+                if value == None:
+                    conditions.append(f"{key} IS NULL")
+                else :
+                    conditions.append(f"{key} = ${param_index}")
+                    params.append(value)
+                    param_index += 1
+
+            where_clause = " AND ".join(conditions)
+            query = f"DELETE from user_stats WHERE {where_clause} RETURNING id"
+            result = await conn.execute_query(query, params)
+            deleted_ids = [row["id"] for row in result[1]]
+            deleted_count = result[0]
+
+            if deleted_count == 0 :
+                return DeleteResult(
+                    success=False,
+                    message="Aucune statistique trouvée à supprimer.",
+                    deleted_count=deleted_count
+                )
+            else :
+                return DeleteResult(
+                    success=True,
+                    message=f"Suppression de {deleted_count} statistique(s) (IDs: {', '.join(map(str, deleted_ids))}) réussie.",
+                    deleted_count=deleted_count
+                )

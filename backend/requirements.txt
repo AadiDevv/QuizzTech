@@ -17,3 +17,5 @@ passlib[bcrypt]==1.7.4
 pytest
 pytest-asyncio
 pytest-cov
+aerich
+tomlkit
