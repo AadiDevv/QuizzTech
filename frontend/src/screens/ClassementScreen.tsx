@@ -8,6 +8,7 @@ import {
   ScrollView,
   Image,
 } from 'react-native';
+import { API_CONFIG } from '../config/api';
 import { theme } from '../styles/theme';
 import { AuthContext } from '../context/AuthContext';
 
@@ -24,7 +25,7 @@ function ClassementScreen() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch('http://192.168.1.68:8000/stats');
+        const response = await fetch(`${API_CONFIG.baseURL}/stats`);
         const data = await response.json();
 
         setGeneralRanking(data);

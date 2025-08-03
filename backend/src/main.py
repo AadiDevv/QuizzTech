@@ -1,5 +1,6 @@
 # main.py (Clean Architecture - Point d'entrée)
 from fastapi import FastAPI, Depends
+from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from typing import List, Optional
 
@@ -72,6 +73,14 @@ app = FastAPI(
     description="API de quiz avec système d'authentification JWT",
     version="2.0.0",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # 🌍 Autorise TOUTES les origines (parfait pour dev)
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
 )
 
 # =============================================================================

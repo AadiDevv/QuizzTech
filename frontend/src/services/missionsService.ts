@@ -1,7 +1,6 @@
 // Service pour gérer les données des missions
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const API_BASE_URL = 'http://192.168.1.68:8000'; // Même URL que authService
+import { API_CONFIG } from '../config/api';
 
 export interface UserStats {
   user_id: number;
@@ -70,7 +69,7 @@ class MissionsService {
   async getUserStats(): Promise<UserStats | null> {
     try {
       const headers = await this.getAuthHeaders();
-      const response = await fetch(`${API_BASE_URL}/users/stats`, {
+      const response = await fetch(`${API_CONFIG.baseURL}/users/stats`, {
         method: 'GET',
         headers,
       });
@@ -96,7 +95,7 @@ class MissionsService {
   async getAllUserStats(): Promise<UserStats[]> {
     try {
       const headers = await this.getAuthHeaders();
-      const response = await fetch(`${API_BASE_URL}/users/stats/all`, {
+      const response = await fetch(`${API_CONFIG.baseURL}/users/stats/all`, {
         method: 'GET',
         headers,
       });
@@ -117,7 +116,7 @@ class MissionsService {
    */
   async getUserAttempts(categoryId?: number): Promise<UserQuizAttempt[]> {
     try {
-      const url = new URL(`${API_BASE_URL}/user-attempts/my-attempts`);
+      const url = new URL(`${API_CONFIG.baseURL}/user-attempts/my-attempts`);
       if (categoryId) {
         url.searchParams.append('category_id', categoryId.toString());
       }
@@ -145,7 +144,7 @@ class MissionsService {
   async getCategories(): Promise<Category[]> {
     try {
       const headers = await this.getAuthHeaders();
-      const response = await fetch(`${API_BASE_URL}/types/categories`, {
+      const response = await fetch(`${API_CONFIG.baseURL}/types/categories`, {
         method: 'GET',
         headers,
       });
@@ -167,7 +166,7 @@ class MissionsService {
   async getDifficulties(): Promise<Difficulty[]> {
     try {
       const headers = await this.getAuthHeaders();
-      const response = await fetch(`${API_BASE_URL}/types/difficulties`, {
+      const response = await fetch(`${API_CONFIG.baseURL}/types/difficulties`, {
         method: 'GET',
         headers,
       });

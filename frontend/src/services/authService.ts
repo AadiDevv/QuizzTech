@@ -1,6 +1,5 @@
 import { LoginRequest, RegisterRequest, AuthResponse, ApiError } from '../types';
-
-const API_BASE_URL = 'http://192.168.1.68:8000';
+import { API_CONFIG } from '../config/api';
 
 export class ApiException extends Error {
   public statusCode: number;

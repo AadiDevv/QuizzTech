@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"name": "frontend",
+			"path": "../../../T-YEP-600-MAR_11/frontend"
+		},
+		{
+			"name": "quizzapp",
+			"path": ".."
+		}
+	],
+	"settings": {}
+}
