@@ -46,7 +46,7 @@ class UserStatsRepository(IUserStatsRepository):
         return [ self._convert_to_entity(stats_model) for stats_model in stats_models]
     
     async def get_stats_for_all_users(self, page: int = 1, limit : int = 50) -> List[UserStats]:
-        stats_models = await UserStatsModel.all().prefetch_related("category", "difficulty", "level", "user").order_by("-total_xp")
+        stats_models = await UserStatsModel.all().prefetch_related("category", "difficulty", "level", "user").order_by("-total_xp").limit(limit)
 
         return [ self._convert_to_entity(stats_model) for stats_model in stats_models]
 
