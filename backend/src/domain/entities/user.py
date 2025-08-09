@@ -60,6 +60,7 @@ class UserStats:
     total_xp: float
     level: Level
     total_time_spent: int
+    elo_rating: float
 
     def ratio_correct_answers(self) -> float:
         """Ratio de bonnes réponses sur le total de questions."""
@@ -91,10 +92,37 @@ class UserStats:
         else:
             return "À améliorer"
 
+    # -----------------------
+    def K_factor(self) -> float: # => Range de gain de point plus grand pour les nouveau
+        if self.total_quizzes <= 30:
+            return 40.0
+        elif self.total_quizzes <= 200:
+            return 20.0
+        else:
+            return 10.0
+    def difficulty_rating(self) -> float: # => Definition des points elo des difficultées en foncion de leur xp_factor 
+        """Estime rating de la difficulté à partir de xp_factor"""
+        base = 1500.0
+        scale = 200.0
+        xp_factor = self.difficulty.xp_factor if self.difficulty else 1.0
+        return base + (xp_factor - 1.0) * scale
+
+    def expected_score(self) -> float: # => Elelemnt central, caclul ELO
+        diff_rating = self.difficulty_rating()
+        return 1.0 / (1.0 + 10 ** ((diff_rating - self.elo_rating) / 400.0))
+
+
+    # -----------------------
     def add_quiz_attempt(
         self, attempt: "UserQuizAttempt", total_questions_in_quiz: int
     ) -> "UserStats":
         """Ajoute les résultats d'un quiz attempt aux stats (logique métier)"""
+         # Calcul rating Elo
+        actual = attempt.correct_answers / total_questions_in_quiz if total_questions_in_quiz else 0.0
+        expected = self.expected_score()
+        K = self.K_factor()
+        new_rating = self.elo_rating + K * (actual - expected)
+
         # Incrémenter les compteurs
         new_total_quizzes = self.total_quizzes + 1
         new_total_questions = self.total_questions + total_questions_in_quiz
@@ -114,6 +142,7 @@ class UserStats:
             total_xp=new_total_xp,
             level=self.level,  # Le niveau sera recalculé dans le use case
             total_time_spent=new_total_time_spent,
+            elo_rating=new_rating
         )
 
     @staticmethod
@@ -137,6 +166,7 @@ class UserStats:
             total_xp=attempt.xp_earned,
             level=level,
             total_time_spent=int(attempt.time_taken_seconds),
+            elo_rating=1500
         )
 
 

@@ -131,6 +131,7 @@ class UserStats(Model):
     # ---
     total_xp = fields.FloatField(default=0)
     level = fields.ForeignKeyField("models.Level", related_name="user_stats")
+    elo_rating = fields.FloatField(default=1500)
     # ---
     # average_time_taken = fields.FloatField(default=0) -> sera calculé dans le domaine (metier pure de l'entité)
     total_time_spent = fields.IntField(default=0)  # Pour le temps moyen de réponse

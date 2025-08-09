@@ -155,5 +155,6 @@ class UserStatsUseCase:
             ratio_correct_answers=stats.ratio_correct_answers(),
             performance_rating=stats.performance_rating(),
             average_time_per_question=stats.average_time_per_question(),
-            average_time_per_quiz=stats.average_time_per_quiz()
+            average_time_per_quiz=stats.average_time_per_quiz(),
+            elo_rating=stats.elo_rating
         )

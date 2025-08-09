@@ -69,7 +69,8 @@ class UserStatsRepository(IUserStatsRepository):
                 total_correct_answers=stats.total_correct_answers,
                 total_xp=stats.total_xp,
                 level_id=stats.level.id,
-                total_time_spent=stats.total_time_spent
+                total_time_spent=stats.total_time_spent,
+                elo_rating=stats.elo_rating
             )
             
             # Recharger avec les relations
@@ -88,7 +89,8 @@ class UserStatsRepository(IUserStatsRepository):
             total_correct_answers=stats.total_correct_answers,
             total_xp=stats.total_xp,
             level_id=stats.level.id,
-            total_time_spent=stats.total_time_spent
+            total_time_spent=stats.total_time_spent,
+            elo_rating=stats.elo_rating
         )
         
         # Recharger avec les relations
@@ -167,7 +169,8 @@ class UserStatsRepository(IUserStatsRepository):
                     "total_correct_answers",
                     "total_xp",
                     "level_id",
-                    "total_time_spent"
+                    "total_time_spent",
+                    "elo_rating",
                 ]
             )
             # Recharger les stats mises à jour
@@ -226,7 +229,8 @@ class UserStatsRepository(IUserStatsRepository):
             total_correct_answers=stats_model.total_correct_answers,
             total_xp=stats_model.total_xp,
             level=level,
-            total_time_spent=stats_model.total_time_spent
+            total_time_spent=stats_model.total_time_spent,
+            elo_rating=stats_model.elo_rating,
         )
     def _convert_to_model(self, stats: UserStats) -> UserStatsModel:
         """Convertit une entité UserStats en modèle"""
@@ -240,7 +244,8 @@ class UserStatsRepository(IUserStatsRepository):
             total_correct_answers=stats.total_correct_answers,
             total_xp=stats.total_xp,
             level_id=stats.level.id,
-            total_time_spent=stats.total_time_spent
+            total_time_spent=stats.total_time_spent,
+            elo_rating=stats.elo_rating,
         )
     
     
