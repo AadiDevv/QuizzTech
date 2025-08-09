@@ -1,5 +1,5 @@
 import { LoginRequest, RegisterRequest, AuthResponse, ApiError } from '../types';
-import { API_CONFIG } from '../config/api';
+import { API_CONFIG, buildApiUrl } from '../config/api';
 
 export class ApiException extends Error {
   public statusCode: number;
@@ -19,7 +19,7 @@ class AuthService {
     options: RequestInit = {}
   ): Promise<T> {
     try {
-      const response = await fetch(`${API_CONFIG.baseURL}${endpoint}`, {
+      const response = await fetch(buildApiUrl(endpoint), {
         headers: {
           'Content-Type': 'application/json',
           ...options.headers,

@@ -133,6 +133,7 @@ class UserStatsUseCase:
     def _convert_to_dto_response(self, stats: UserStats) -> UserStatsResponseDTO:
         return UserStatsResponseDTO(
             user_id=stats.user.id,
+            username=stats.user.username,
             category=CategoryResponseDTO(
                 id=stats.category.id,
                 name=stats.category.name,

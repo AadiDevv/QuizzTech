@@ -17,11 +17,12 @@ class IUserStatsRepository(ABC):
         """Récupère toutes les stats d'un utilisateur"""
         pass
 
-    #   Create
     @abstractmethod
-    async def get_stats_for_all_users(self) -> List[UserStatsResponseDTO]:
-        """Récupère les stats de tous les utilisateurs"""
+    async def get_stats_for_all_users(self, limit: int = 50) -> List[UserStats]:
+        """Récupère les stats de tous les utilisateurs, limité aux {limit} premiers par xp"""
         pass
+        
+    #   Create
     
     @abstractmethod
     async def create_user_stats(self, stats: UserStats) -> UserStats:
