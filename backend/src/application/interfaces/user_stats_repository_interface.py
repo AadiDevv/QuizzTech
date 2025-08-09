@@ -3,12 +3,7 @@ from typing import List, Optional
 from application.dtos.types_dtos import CategoryResponseDTO, DifficultyResponseDTO
 from domain.entities.user import UserStats
 from application.dtos.userStats_dtos import UserStatsResponseDTO
-<<<<<<< HEAD
-from infrastructure.models.tortoise_models import UserStats
-=======
 from application.dtos.common import DeleteResult
-
->>>>>>> CRUD
 
 class IUserStatsRepository(ABC):
     #   Read

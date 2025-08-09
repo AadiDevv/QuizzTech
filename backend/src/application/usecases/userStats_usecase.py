@@ -34,7 +34,8 @@ class UserStatsUseCase:
         return [self._convert_to_dto_response(stat) for stat in stats]
 
     async def get_stats_for_all_users(self) -> List[UserStatsResponseDTO]:
-        return await self.user_stats_repo.get_stats_for_all_users()
+        users_stat = await self.user_stats_repo.get_stats_for_all_users()
+        return [self._convert_to_dto_response(stat) for stat in users_stat]
 
     # ==============Lié aux user attempts, mais pas lié a une requête direct utilisateur ========================
     async def update_all_user_stats(self, attempt: UserQuizAttempt, total_questions_in_quiz: int):

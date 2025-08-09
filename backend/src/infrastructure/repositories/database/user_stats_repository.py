@@ -1,5 +1,4 @@
 # Interface
-from application.dtos.types_dtos import CategoryResponseDTO, DifficultyResponseDTO
 from application.interfaces.user_stats_repository_interface import IUserStatsRepository
 from application.interfaces.level_repository_interface import ILevelRepository
 # Model
@@ -44,8 +43,13 @@ class UserStatsRepository(IUserStatsRepository):
         """Récupère toutes les stats d'un utilisateur"""
         stats_models = await UserStatsModel.filter(user_id=user_id).prefetch_related('user', 'category', 'difficulty', 'level')
         
-        return [await self._convert_to_entity(stats_model) for stats_model in stats_models]
+        return [ self._convert_to_entity(stats_model) for stats_model in stats_models]
     
+    async def get_stats_for_all_users(self, page: int = 1, limit : int = 50) -> List[UserStats]:
+        stats_models = await UserStatsModel.all().prefetch_related("category", "difficulty", "level", "user").order_by("-total_xp")
+
+        return [ self._convert_to_entity(stats_model) for stats_model in stats_models]
+
     # ==============Jamais lié a une requete direct utilisateur, utilisation interne par le usecase et autres repos ========================
     async def create_user_stats(self, stats: UserStats) -> UserStats:
         """Crée de nouvelles stats pour un utilisateur"""
@@ -167,7 +171,7 @@ class UserStatsRepository(IUserStatsRepository):
             updated_stats = [await self._convert_to_entity(model) for model in updated_models]
         return created_stats + updated_stats
     
-    async def _convert_to_entity(self, stats_model: UserStatsModel) -> UserStats:
+    def _convert_to_entity(self, stats_model: UserStatsModel) -> UserStats:
         """Convertit un modèle UserStats en entité"""
         # Convertir User
         user = User(
@@ -233,51 +237,8 @@ class UserStatsRepository(IUserStatsRepository):
             total_time_spent=stats.total_time_spent
         )
     
-    async def get_stats_for_all_users(self) -> list[UserStatsResponseDTO]:
-        stats_models = await UserStatsModel.all().prefetch_related("category", "difficulty", "level", "user").order_by("-total_xp")
-
-        results = []
-        for stat in stats_models:
-            category_dto = CategoryResponseDTO.from_orm(stat.category) if stat.category else None
-            difficulty_dto = DifficultyResponseDTO.from_orm(stat.difficulty) if stat.difficulty else None
-
-            dto = UserStatsResponseDTO(
-                user_id=stat.user_id,
-                username=stat.user.username,
-                category=category_dto,
-                difficulty=difficulty_dto,
-                total_quizzes=stat.total_quizzes,
-                total_questions=stat.total_questions,
-                total_correct_answers=stat.total_correct_answers,
-                total_xp=stat.total_xp,
-                level_name=stat.level.name if stat.level else "Inconnu",
-                ratio_correct_answers=(
-                    stat.total_correct_answers / stat.total_questions if stat.total_questions > 0 else 0.0
-                ),
-                performance_rating=self._performance_rating(stat),
-                average_time_per_question=(
-                    stat.total_time_spent / stat.total_questions if stat.total_questions > 0 else 0.0
-                ),
-                average_time_per_quiz=(
-                    stat.total_time_spent / stat.total_quizzes if stat.total_quizzes > 0 else 0.0
-                )
-            )
-            results.append(dto)
-
-        return results
-
-    def _performance_rating(self, stat: UserStatsModel) -> str:
-        if stat.total_questions == 0:
-            return "À améliorer"
-        ratio = stat.total_correct_answers / stat.total_questions
-        if ratio >= 0.9:
-            return "Excellent"
-        elif ratio >= 0.7:
-            return "Bon"
-        elif ratio >= 0.5:
-            return "Moyen"
-        else:
-            return "À améliorer"
+    
+    
     #   Delete
     async def delete_user_stats(self, user_id: int, **filter) -> DeleteResult:
         async with in_transaction() as conn:
