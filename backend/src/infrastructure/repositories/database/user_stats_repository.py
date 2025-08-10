@@ -37,7 +37,7 @@ class UserStatsRepository(IUserStatsRepository):
         if not stats_model:
             return None
         
-        return await self._convert_to_entity(stats_model)
+        return self._convert_to_entity(stats_model)
     
     async def get_all_user_stats(self, user_id: int) -> List[UserStats]:
         """Récupère toutes les stats d'un utilisateur"""
@@ -76,7 +76,7 @@ class UserStatsRepository(IUserStatsRepository):
             # Recharger avec les relations
             stats_model = await UserStatsModel.get(id=stats_model.id).prefetch_related('user', 'category', 'difficulty', 'level')
             
-            return await self._convert_to_entity(stats_model)
+            return self._convert_to_entity(stats_model)
             
         except IntegrityError:
             raise ValueError("Des stats existent déjà pour ce utilisateur/catégorie/difficulté")
@@ -96,7 +96,7 @@ class UserStatsRepository(IUserStatsRepository):
         # Recharger avec les relations
         stats_model = await UserStatsModel.get(id=stats.id).prefetch_related('user', 'category', 'difficulty', 'level')
         
-        return await self._convert_to_entity(stats_model)
+        return self._convert_to_entity(stats_model)
     
     async def upsert_user_stats(self, stats: UserStats) -> UserStats:
         """Créé ou met à jour les stats d'un utilisateur (upsert)"""
@@ -153,7 +153,7 @@ class UserStatsRepository(IUserStatsRepository):
                 for s in stats_to_create
             ]
             created_models = await UserStatsModel.bulk_create(models_to_create)
-            created_stats = [await self._convert_to_entity(
+            created_stats = [self._convert_to_entity(
                 await UserStatsModel.get(id=model.id).prefetch_related('user', 'category', 'difficulty', 'level')
             ) for model in (created_models or [])]
         
@@ -177,7 +177,7 @@ class UserStatsRepository(IUserStatsRepository):
             updated_models = await UserStatsModel.filter(
                 id__in=[s.id for s in stats_to_update]
             ).prefetch_related('user', 'category', 'difficulty', 'level')
-            updated_stats = [await self._convert_to_entity(model) for model in updated_models]
+            updated_stats = [self._convert_to_entity(model) for model in updated_models]
         return created_stats + updated_stats
     
     def _convert_to_entity(self, stats_model: UserStatsModel) -> UserStats:
@@ -235,7 +235,7 @@ class UserStatsRepository(IUserStatsRepository):
     def _convert_to_model(self, stats: UserStats) -> UserStatsModel:
         """Convertit une entité UserStats en modèle"""
         return UserStatsModel(
-            id=stats.id,
+            id=stats.id or None,
             user_id=stats.user.id,
             category_id=stats.category.id if stats.category else None,
             difficulty_id=stats.difficulty.id if stats.difficulty else None,
