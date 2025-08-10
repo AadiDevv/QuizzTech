@@ -9,7 +9,6 @@ class UserQuizAttemptCreateDTO(BaseModel):
     difficulty_id: int
     correct_answers: int
     time_taken_seconds: float
-    xp_earned: float
     attempted_at: Optional[datetime] = None
 
 

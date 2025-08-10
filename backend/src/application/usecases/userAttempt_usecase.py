@@ -63,7 +63,7 @@ class UserAttemptUseCase:
         if not difficulty:
             raise ValueError(f"Difficulté {dto.difficulty_id} introuvable")
 
-        # 2. via [entity] Créer l'entité UserQuizAttempt
+        # 2. via [entity] Créer l'entité UserQuizAttempt avec calcul automatique XP
         quiz_attempt = UserQuizAttempt(
             id=0,
             user=user,
@@ -71,9 +71,9 @@ class UserAttemptUseCase:
             difficulty=difficulty,
             correct_answers=dto.correct_answers,
             time_taken_seconds=dto.time_taken_seconds,
-            xp_earned=dto.xp_earned * difficulty.xp_factor,
             attempted_at=dto.attempted_at or datetime.now(),
         )
+
 
         # Traitement parallèle : création attempt + mise à jour stats
         saved_attempt, _ = await asyncio.gather(

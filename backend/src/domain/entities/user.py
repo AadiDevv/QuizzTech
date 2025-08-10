@@ -136,20 +136,18 @@ class UserStats:
             use_auto_xp: Si True, recalcule automatiquement les XP selon la nouvelle logique
         """
         # Calcul rating Elo
-        actual = attempt.correct_answers / total_questions_in_quiz if total_questions_in_quiz else 0.0
+        actual = attempt.correct_answers / attempt.total_questions
         expected = self.expected_score()
         K = self.K_factor()
         new_rating = self.elo_rating + K * (actual - expected)
 
-        # Calcul automatique des XP 
-        xp_to_add = attempt.calculate_xp_earned()
         
 
         # Incrémenter les compteurs
         new_total_quizzes = self.total_quizzes + 1
         new_total_questions = self.total_questions + total_questions_in_quiz
         new_total_correct_answers = self.total_correct_answers + attempt.correct_answers
-        new_total_xp = self.total_xp + xp_to_add
+        new_total_xp = self.total_xp + attempt.xp_earned
         new_total_time_spent = self.total_time_spent + int(attempt.time_taken_seconds)
 
         # Créer une nouvelle instance avec les stats mises à jour
@@ -192,27 +190,39 @@ class UserStats:
         )
 
 
-@dataclass
 class UserQuizAttempt:
-    """Entité pour les essais de quiz"""
+    """Entité pour les essais de quiz avec logique métier"""
+    xp_per_question = 5
 
-    id: int
-    user: User
+    def __init__(
+        self,
+        id: int,
+        user: User,
+        category: Category,
+        difficulty: Difficulty,
+        correct_answers: int,
+        time_taken_seconds: float,
+        attempted_at: datetime,
+        xp_earned: Optional[float] = None  # Optionnel, sera calculé automatiquement
+    ):
+        self.id = id
+        self.user = user
+        self.category = category
+        self.difficulty = difficulty
+        self.correct_answers = correct_answers
+        self.time_taken_seconds = time_taken_seconds
+        self.attempted_at = attempted_at
+        # Per default
+        self.total_questions = 15
+        self.expected_time_per_question = 20
+        
+        # Logique métier : calcul automatique des XP si non fourni
+        self.calculate_xp_earned()  # Plus de paramètres
+        
 
-    # Quiz info
-    category: Category
-    difficulty: Difficulty
-    # Metadata
-    correct_answers: int
-    time_taken_seconds: float
-    xp_earned: float
-    attempted_at: datetime
-
-    @staticmethod
     def calculate_xp_earned(
         self,
-        expected_time_per_question: int = 20  # secondes
-    ) -> int:
+    ) :
         """
         Calcule les XP gagnés de manière automatique et équitable
         
@@ -230,7 +240,7 @@ class UserQuizAttempt:
             return 0
             
         # Base : 5 XP par bonne réponse
-        base_xp = self.correct_answers * 5
+        base_xp = self.correct_answers * self.xp_per_question
         
         # Facteur de difficulté
         difficulty_bonus = base_xp * (self.difficulty.xp_factor - 1.0)
@@ -249,7 +259,7 @@ class UserQuizAttempt:
             performance_multiplier = 0.7
         
         # Bonus de rapidité (optionnel)
-        expected_total_time = self.total_questions * expected_time_per_question
+        expected_total_time = self.total_questions * self.expected_time_per_question
         if self.time_taken_seconds < expected_total_time * 0.7:  # 30% plus rapide
             speed_bonus = 1.2
         elif self.time_taken_seconds < expected_total_time:      # Dans les temps
@@ -259,22 +269,7 @@ class UserQuizAttempt:
         
         # Calcul final
         final_xp = (base_xp + difficulty_bonus) * performance_multiplier * speed_bonus
-        return max(1, int(final_xp))  # Minimum 1 XP
+        self.xp_earned = max(1, int(final_xp))  # Minimum 1 XP
+        return self.xp_earned
 
-    def calculate_auto_xp(self, total_questions: int) -> int:
-        """
-        Calcule automatiquement les XP pour cette tentative
-        
-        Args:
-            total_questions: Nombre total de questions du quiz
-            
-        Returns:
-            XP calculés automatiquement pour cette tentative
-        """
-        difficulty_factor = self.difficulty.xp_factor if self.difficulty else 1.0
-        return self.calculate_xp_earned(
-            correct_answers=self.correct_answers,
-            total_questions=total_questions,
-            time_taken_seconds=self.time_taken_seconds,
-            difficulty_xp_factor=difficulty_factor
-        )
+    
