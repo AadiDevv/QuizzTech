@@ -1,5 +1,5 @@
 // src/screens/ProfilScreen.tsx
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   View, 
   Text, 
@@ -12,8 +12,15 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../styles/theme';
+import StatisticsScreen from './StatisticsScreen';
 
 function ProfilScreen() {
+  const [showStats, setShowStats] = useState(false);
+
+  if (showStats) {
+    return <StatisticsScreen onBack={() => setShowStats(false)} />;
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar backgroundColor="#e8e8e8" barStyle="dark-content" />
@@ -71,7 +78,7 @@ function ProfilScreen() {
           </View>
 
           {/* Bouton Stats */}
-          <TouchableOpacity style={styles.statsButton}>
+          <TouchableOpacity style={styles.statsButton} onPress={() => setShowStats(true)}>
             <Text style={styles.statsButtonText}>VOIR MES STATS ICI</Text>
           </TouchableOpacity>
         </View>
