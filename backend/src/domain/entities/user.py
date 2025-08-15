@@ -95,30 +95,42 @@ class UserStats:
     # -----------------------
     def K_factor(self) -> float: # => Range de gain de point plus grand pour les nouveau
         if self.total_quizzes <= 30:
-            return 40.0
+            return 30.0
         elif self.total_quizzes <= 200:
             return 20.0
         else:
-            return 10.0
+            return 15.0
     def difficulty_rating(self) -> float: # => Definition des points elo des difficultées en foncion de leur xp_factor 
         """
         Estime rating de la difficulté à partir de xp_factor
         
-        VALEURS RECOMMANDÉES pour les difficulty xp_factor :
-        - Facile   : 1.0 (baseline, rating = 1500)
-        - Moyen    : 1.3 (rating = 1560) 
-        - Difficile : 1.6 (rating = 1620)
+        1500 = rating de référence standard Elo (joueur moyen/neutre)
         
-        Ces valeurs assurent une progression équilibrée sans déséquilibrer le gameplay.
-        Les anciennes valeurs (1.0, 1.5, 2.0) créaient trop d'écart et récompensaient 
-        l'échec en difficulté élevée plus que la réussite en difficulté basse.
+        Exemples de ratings calculés:
+        • Facile (xp_factor = 0.8): 1500 + (0.8 - 1.0) * 200 = 1460 pts → plus accessible que neutre
+        • Moyen (xp=1.3): 1500 + (1.3 - 1.0) * 200 = 1560 pts → niveau de référence standard
+        • Difficile (xp=1.6): 1500 + (1.6 - 1.0) * 200 = 1620 pts → challenge pour experts
+        
+        Plus l'écart est grand, plus la probabilité de succès diminue exponentiellement
         """
-        base = 1500.0
-        scale = 200.0
+        base = 1500.0  # Standard Elo de référence (joueur neutre)
+        scale = 200.0  # Facteur d'amplification des différences
         xp_factor = self.difficulty.xp_factor if self.difficulty else 1.0
         return base + (xp_factor - 1.0) * scale
 
     def expected_score(self) -> float: # => Elelemnt central, caclul ELO
+        """
+        Calcule la probabilité de succès selon l'algorithme Elo standard
+        
+        Formule: 1 / (1 + 10^((rating_difficulté - rating_utilisateur) / 400))
+        
+        Exemples concrets:
+        • Utilisateur 1500 vs Facile 1460: expected = 0.56 → 56% de chance de réussir
+        • Utilisateur 1500 vs Moyen 1500: expected = 0.50 → 50% de chance (équilibré)
+        • Utilisateur 1500 vs Difficile 1560: expected = 0.44 → 44% de chance de réussir
+        
+        Plus l'écart augmente, plus la probabilité diminue exponentiellement
+        """
         diff_rating = self.difficulty_rating()
         return 1.0 / (1.0 + 10 ** ((diff_rating - self.elo_rating) / 400.0))
 

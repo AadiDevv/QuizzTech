@@ -12,6 +12,9 @@ backend/__pycache__/
 backend/*.pyc
 backend/.env
 
+#Tests
+simulation_results*/
+
 # Environnement virtuel global
 *.py[cod]
 __pycache__/
