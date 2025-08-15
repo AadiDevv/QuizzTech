@@ -6,13 +6,14 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from './src/styles/theme';
 
-import QuizScreen from './src/screens/QuizScreen';
+import HomeScreen from './src/screens/HomeScreen.tsx';
 import MissionsScreen from './src/screens/MissionsScreen';
 import ClassementScreen from './src/screens/ClassementScreen';
 import ProfilScreen from './src/screens/ProfilScreen';
 
 import InscriptionScreen from './src/screens/InscriptionScreen';
 import ConnexionScreen from './src/screens/ConnexionScreen';
+import QuizScreen from './src/screens/QuizScreen';
 
 import { AuthProvider, AuthContext } from './src/context/AuthContext';
 
@@ -40,8 +41,8 @@ function AuthenticatedTabs() {
           let iconName = 'help';
 
           switch (route.name) {
-            case 'Mes Quiz':
-              iconName = 'clipboard-outline';
+            case 'Home':
+              iconName = 'home';
               break;
             case 'Mes Missions':
               iconName = 'disc-outline';
@@ -69,7 +70,8 @@ function AuthenticatedTabs() {
         ),
       })}
     >
-      <Tab.Screen name="Mes Quiz" component={QuizScreen} />
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Quiz" component={QuizScreen} />
       <Tab.Screen name="Mes Missions" component={MissionsScreen} />
       <Tab.Screen name="Classement" component={ClassementScreen} />
       <Tab.Screen name="Profil" component={ProfilScreen} />
@@ -82,34 +84,30 @@ function UnauthenticatedStack() {
   return (
     <Stack.Navigator
       screenOptions={{
-        headerStyle: {
-          backgroundColor: theme.colors.success,
-        },
+        headerStyle: { backgroundColor: theme.colors.success },
         headerTintColor: '#fff',
-        headerTitleStyle: {
-          fontWeight: 'bold',
-        },
+        headerTitleStyle: { fontWeight: 'bold' },
       }}
     >
-      <Stack.Screen 
-        name="Connexion" 
-        component={ConnexionScreen} 
-        options={{ 
+      <Stack.Screen
+        name="Connexion"
+        component={ConnexionScreen}
+        options={({ navigation }) => ({
           title: '🔑 Connexion',
           headerRight: () => (
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => navigation.navigate('Inscription')}
               style={{ marginRight: 15 }}
             >
               <Text style={{ color: '#fff', fontSize: 16 }}>S'inscrire</Text>
             </TouchableOpacity>
           ),
-        }} 
+        })}
       />
-      <Stack.Screen 
-        name="Inscription" 
-        component={InscriptionScreen} 
-        options={{ title: '📝 Inscription' }} 
+      <Stack.Screen
+        name="Inscription"
+        component={InscriptionScreen}
+        options={{ title: '📝 Inscription' }}
       />
     </Stack.Navigator>
   );
