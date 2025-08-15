@@ -59,30 +59,61 @@ function ClassementScreen() {
         </View>
 
         <Text style={styles.username}>{item.username}</Text>
-        <Text style={styles.points}>{Math.floor(item.total_xp)} points</Text>
+        <Text style={styles.points}>{Math.round(item.elo_rating)} pts</Text>
       </View>
     );
   };
 
-  const renderSection = (title, data, limit = null, toggle = false) => {
-    const displayedData = limit && !toggle ? data.slice(0, limit) : data;
+  const renderGeneralRankingSection = () => {
+    const userIndex = generalRanking.findIndex(
+      (item) => user && item.username === user.username
+    );
+
+    const topTwo = generalRanking.slice(0, 2);
+
+    let contextualRows = [];
+    if (userIndex >= 2) {
+      const start = Math.max(2, userIndex - 1);
+      const end = Math.min(userIndex + 2, generalRanking.length);
+      contextualRows = generalRanking.slice(start, end);
+    }
+
+    const displayedData = showFullGeneral
+      ? generalRanking
+      : [...topTwo, ...contextualRows];
+
+    const uniqueDisplayed = Array.from(
+      new Map(displayedData.map((item) => [item.user_id, item])).values()
+    );
 
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{title}</Text>
+        <Text style={styles.sectionTitle}>Top général</Text>
         <View style={styles.cardContainer}>
-          {displayedData.map((item, index) => renderPlayerRow(item, index))}
-
-          {limit && (
-            <TouchableOpacity
-              style={styles.button}
-              onPress={() => setShowFullGeneral(!showFullGeneral)}
-            >
-              <Text style={styles.buttonText}>
-                {showFullGeneral ? 'REPLIER' : 'AFFICHER TOUT LE CLASSEMENT'}
-              </Text>
-            </TouchableOpacity>
+          {uniqueDisplayed.map((item) =>
+            renderPlayerRow(item, generalRanking.indexOf(item))
           )}
+
+          <TouchableOpacity
+            style={styles.button}
+            onPress={() => setShowFullGeneral(!showFullGeneral)}
+          >
+            <Text style={styles.buttonText}>
+              {showFullGeneral ? 'REPLIER' : 'AFFICHER TOUT LE CLASSEMENT'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  };
+
+
+  const renderWeeklyRankingSection = () => {
+    return (
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Top de la semaine</Text>
+        <View style={styles.cardContainer}>
+          {weeklyRanking.map((item, index) => renderPlayerRow(item, index))}
         </View>
       </View>
     );
@@ -99,8 +130,8 @@ function ClassementScreen() {
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {renderSection('Top général', generalRanking, 6, showFullGeneral)}
-      {renderSection('Top de la semaine', weeklyRanking)}
+      {renderGeneralRankingSection()}
+      {renderWeeklyRankingSection()}
     </ScrollView>
   );
 }
@@ -143,7 +174,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#e0e0e0',
-    paddingVertical: theme.spacing.sm, 
+    paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.borderRadius.md,
     marginBottom: theme.spacing.sm,
