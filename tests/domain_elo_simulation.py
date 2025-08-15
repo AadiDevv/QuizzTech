@@ -14,11 +14,11 @@ Auteur: Test automatisé pour validation système
 
 # 📊 PARAMÈTRES DE SIMULATION
 SIMULATION_CONFIG = {
-    "users_per_profile": 3,
-    "attempts_per_user": 40,
+    "users_per_profile": 5,
+    "attempts_per_user": 300,
     "questions_per_quiz": 15,        # Questions par quiz (standard)
     "save_detailed_results": True,   # Sauvegarder les résultats JSON
-    "generate_graphs": True,         # Générer des graphiques (nécessite matplotlib)
+    "generate_graphs": False,        # Désactiver graphiques pour test rapide
     "output_dir": "simulation_results"  # Dossier de sortie
 }
 
@@ -28,28 +28,28 @@ USER_PROFILES = {
         "base_success_rate": 0.90,   # Vraiment expert
         "variance": 0.08,            # Très stable
         "speed_factor": 0.7,         # Très rapide
-        "learning_curve": 0.005,     # Progression minimale (déjà expert)
+        "learning_curve": 0.002,     # Progression minimale (déjà expert)
         "description": "Expert avec performance élevée et très stable"
     },
     "competent": {
         "base_success_rate": 0.75,   # Écart plus net avec expert
         "variance": 0.12,
         "speed_factor": 0.9,
-        "learning_curve": 0.01,      # Progression modérée
+        "learning_curve": 0.005,      # Progression modérée
         "description": "Utilisateur compétent avec progression modérée"
     },
     "novice": {
         "base_success_rate": 0.55,   # Plus réaliste
         "variance": 0.18,
         "speed_factor": 1.2,
-        "learning_curve": 0.015,     # Apprentissage visible mais réaliste
+        "learning_curve": 0.006,     # Apprentissage visible mais réaliste
         "description": "Débutant avec apprentissage progressif"
     },
     "debutant": {
         "base_success_rate": 0.30,   # Vraiment débutant
         "variance": 0.20,            # Très variable
         "speed_factor": 1.5,
-        "learning_curve": 0.008,     # Progression lente mais réelle
+        "learning_curve": 0.003,     # Progression lente mais réelle
         "description": "Novice avec beaucoup de variabilité"
     }
 }
@@ -57,8 +57,8 @@ USER_PROFILES = {
 # ⚡ CONFIGURATION DES DIFFICULTÉS
 DIFFICULTY_CONFIG = {
     "facile": {"id": 1, "name": "Facile", "xp_factor": 1.0},
-    "moyen": {"id": 2, "name": "Moyen", "xp_factor": 1.3},
-    "difficile": {"id": 3, "name": "Difficile", "xp_factor": 1.6}
+    "moyen": {"id": 2, "name": "Moyen", "xp_factor": 1.4},
+    "difficile": {"id": 3, "name": "Difficile", "xp_factor": 1.8}
 }
 
 # 🏷️ CONFIGURATION DES CATÉGORIES  
@@ -71,9 +71,11 @@ CATEGORY_CONFIG = {
 # 📈 PARAMÈTRES D'ANALYSE
 ANALYSIS_CONFIG = {
     "correlation_threshold": 0.7,    # Seuil pour corrélation acceptable
-    "elo_range_min": 200,           # Range Elo minimum acceptable
-    "elo_range_max": 600,           # Range Elo maximum acceptable
-    "convergence_threshold": 15,    # Seuil de stabilité (écart-type dernières valeurs)
+    "min_profile_gap": 50,          # Écart minimum entre profils adjacents
+    "elo_range_min": 150,           # Range Elo minimum (3 gaps × 50 = 150)
+    "elo_range_max": 400,           # Range Elo maximum (plus réaliste que 600)
+    "convergence_threshold": 8,     # Seuil de stabilité (plus strict: 8 au lieu de 15)
+    "max_volatility": 12,           # Volatilité maximum acceptable sur 10 dernières tentatives
     "generate_individual_charts": False,  # Graphiques individuels par utilisateur
 }
 
@@ -198,12 +200,19 @@ class DomainEloSimulation:
         base_success = profile["base_success_rate"]
         variance = profile["variance"]
         
-        # Effet d'apprentissage progressif
-        learning_boost = profile["learning_curve"] * attempt_number
-        adjusted_success = min(0.95, base_success + learning_boost)
+        # Effet d'apprentissage progressif (courbe logarithmique réaliste)
+        # Utilisation de log(1 + x) pour éviter la croissance infinie
+        learning_boost = profile["learning_curve"] * math.log(1 + attempt_number)
+        
+        # Limite d'amélioration basée sur le niveau de base (plus réaliste)
+        # Un expert ne peut que légèrement s'améliorer, un débutant a plus de marge
+        max_improvement = (1.0 - base_success) * 0.3  # Max 30% d'amélioration relative
+        capped_boost = min(learning_boost, max_improvement)
+        
+        adjusted_success = min(0.98, base_success + capped_boost)  # Plafond absolu à 98%
         
         # Ajustement selon la difficulté (plus réaliste)
-        difficulty_penalty = (user_stats.difficulty.xp_factor - 1.0) * 0.15
+        difficulty_penalty = (user_stats.difficulty.xp_factor - 1.0) * 0.20
         final_success_rate = max(0.05, adjusted_success - difficulty_penalty)
         
         # Ajouter variance réaliste
@@ -233,10 +242,10 @@ class DomainEloSimulation:
             difficulty=user_stats.difficulty,
             correct_answers=correct_answers,
             time_taken_seconds=time_taken,
-            xp_earned=0,  # Sera calculé automatiquement
             attempted_at=datetime.now() - timedelta(
                 minutes=random.randint(0, 10080)  # Dans la dernière semaine
             )
+            # xp_earned sera calculé automatiquement dans le constructeur
         )
 
     def run_simulation(self) -> None:
@@ -287,8 +296,8 @@ class DomainEloSimulation:
                                 user_stats, profile_data, attempt_id, attempt_num
                             )
                             
-                            # Calculer les XP automatiquement
-                            auto_xp = attempt.calculate_xp_earned(config['questions_per_quiz'])
+                            # Les XP sont déjà calculés automatiquement dans le constructeur
+                            auto_xp = attempt.xp_earned
                             
                             # Mettre à jour les stats avec la vraie logique du domaine
                             user_stats = user_stats.add_quiz_attempt(attempt, config['questions_per_quiz'])
@@ -441,7 +450,7 @@ class DomainEloSimulation:
     def _analyze_correlation(self) -> Dict:
         """Analyse de corrélation performance/Elo"""
         success_rates = [r["success_rate"] for r in self.simulation_results]
-        elo_changes = [r["elo_change"] for r in self.simulation_results]
+        final_elos = [r["final_elo"] for r in self.simulation_results]  # FIX: Utiliser final_elo
         
         # Calcul de corrélation de Pearson
         n = len(success_rates)
@@ -449,11 +458,11 @@ class DomainEloSimulation:
             return {"correlation": 0, "strength": "insufficient_data"}
         
         mean_success = statistics.mean(success_rates)
-        mean_elo = statistics.mean(elo_changes)
+        mean_elo = statistics.mean(final_elos)  # FIX: Cohérence variable
         
-        numerator = sum((success_rates[i] - mean_success) * (elo_changes[i] - mean_elo) for i in range(n))
+        numerator = sum((success_rates[i] - mean_success) * (final_elos[i] - mean_elo) for i in range(n))
         denom_success = sum((success_rates[i] - mean_success) ** 2 for i in range(n))
-        denom_elo = sum((elo_changes[i] - mean_elo) ** 2 for i in range(n))
+        denom_elo = sum((final_elos[i] - mean_elo) ** 2 for i in range(n))  # FIX: Cohérence variable
         
         correlation = 0
         if denom_success > 0 and denom_elo > 0:
@@ -508,9 +517,10 @@ class DomainEloSimulation:
                 second_half = statistics.mean(recent_values[5:])
                 diff = second_half - first_half
                 
-                if abs(diff) < ANALYSIS_CONFIG["convergence_threshold"]:
+                threshold = ANALYSIS_CONFIG["convergence_threshold"]
+                if abs(diff) < threshold:
                     convergence_stats["stable_users"] += 1
-                elif diff > 0:
+                elif diff > threshold:
                     convergence_stats["growing_users"] += 1
                 else:
                     convergence_stats["declining_users"] += 1
@@ -570,12 +580,14 @@ class DomainEloSimulation:
             gap = profiles_sorted[i+1][1]["avg_elo"] - profiles_sorted[i][1]["avg_elo"]
             profile_gaps.append(gap)
         
-        if profile_gaps and min(profile_gaps) > 50:
-            health["strengths"].append("Bonne différenciation entre profils")
+        min_gap = ANALYSIS_CONFIG["min_profile_gap"]
+        if profile_gaps and min(profile_gaps) >= min_gap:
+            health["strengths"].append(f"Bonne différenciation entre profils (min: {min(profile_gaps):.0f})")
             health["score"] += 25
         else:
-            health["issues"].append("Différenciation insuffisante entre profils")
-            health["recommendations"].append("Ajuster les paramètres de simulation ou le système Elo")
+            actual_min = min(profile_gaps) if profile_gaps else 0
+            health["issues"].append(f"Différenciation insuffisante: {actual_min:.0f} < {min_gap}")
+            health["recommendations"].append(f"Augmenter facteur K pour atteindre {min_gap}+ points d'écart")
         
         # Évaluation de la stabilité
         convergence = self._analyze_convergence()
@@ -850,9 +862,12 @@ class DomainEloSimulation:
         elo_range = global_stats.get("elo_range", 0)
         corr_value = correlation.get("correlation", 0)
         
-        if elo_range < 300:
+        range_min = ANALYSIS_CONFIG["elo_range_min"]
+        range_max = ANALYSIS_CONFIG["elo_range_max"]
+        
+        if elo_range < range_min:
             range_status = "😐 FAIBLE différenciation"
-        elif elo_range < 500:
+        elif elo_range <= range_max:
             range_status = "✅ BONNE différenciation" 
         else:
             range_status = "⚠️ TRÈS FORTE différenciation"
@@ -880,12 +895,14 @@ class DomainEloSimulation:
                 print(f"   • {profiles_sorted[i][0].title()} → {profiles_sorted[i+1][0].title()}: {gap:.0f} points")
             
             avg_gap = statistics.mean(gaps) if gaps else 0
-            if avg_gap < 50:
+            min_gap_required = ANALYSIS_CONFIG["min_profile_gap"]
+            
+            if avg_gap < min_gap_required:
                 gap_status = "❌ Écarts TROP FAIBLES"
-                gap_advice = "→ Augmenter différenciation profils ou ajuster facteur K"
-            elif avg_gap < 100:
+                gap_advice = f"→ Augmenter facteur K pour atteindre {min_gap_required}+ points"
+            elif avg_gap < min_gap_required * 1.5:
                 gap_status = "😐 Écarts MODÉRÉS"
-                gap_advice = "→ Acceptable mais peut être amélioré"
+                gap_advice = "→ Acceptable mais peut être optimisé"
             else:
                 gap_status = "✅ Écarts APPROPRIÉS"
                 gap_advice = "→ Bonne différenciation"
@@ -921,7 +938,10 @@ class DomainEloSimulation:
         # 4. PARAMÈTRES RECOMMANDÉS
         print(f"\n⚙️ PARAMÈTRES RECOMMANDÉS:")
         
-        current_factors = "1.0, 1.3, 1.6"
+        # Dynamique: extraire les facteurs depuis la configuration courante
+        current_factors = ", ".join(
+            f"{d.xp_factor}" for d in self.difficulties
+        )
         print(f"   🎚️ Facteurs difficulté actuels: {current_factors}")
         
         if corr_value < 0.7 or elo_range < 250:
