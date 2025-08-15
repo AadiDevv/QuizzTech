@@ -23,6 +23,7 @@ class UserStatsResponseDTO(BaseModel):
     performance_rating: str
     average_time_per_question: float
     average_time_per_quiz: float
+    elo_rating: float
 
     class Config:
         """Configuration du modèle avec exemple pour la documentation"""
