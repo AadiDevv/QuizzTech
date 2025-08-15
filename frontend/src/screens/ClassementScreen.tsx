@@ -59,7 +59,7 @@ function ClassementScreen() {
         </View>
 
         <Text style={styles.username}>{item.username}</Text>
-        <Text style={styles.points}>{Math.floor(item.total_xp)} points</Text>
+        <Text style={styles.points}>{Math.round(item.elo_rating)} pts</Text>
       </View>
     );
   };
