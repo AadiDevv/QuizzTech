@@ -58,10 +58,47 @@ export interface ApiError {
     general?: string;
   }
   
-  // Types pour les stats
+  // Types pour les catégories et difficultés
+  export interface Category {
+    id: number;
+    name: string;
+    source: string;
+    external_id?: number;
+    user_attemps_nb?: number;
+  }
+
+  export interface Difficulty {
+    id: number;
+    name: string;
+    xp_factor: number;
+    user_attemps_nb?: number;
+  }
+
+  // Types pour les statistiques (correspondant au backend UserStatsResponseDTO)
   export interface UserStats {
-    total_attempts: number;
+    user_id: number;
+    username: string;
+    category: Category | null;
+    difficulty: Difficulty | null;
+    total_quizzes: number;
+    total_questions: number;
+    total_correct_answers: number;
+    total_xp: number;
+    level_name: string;
+    ratio_correct_answers: number;    // Pourcentage (0-100)
+    performance_rating: string;       // "Excellent" | "Bon" | "Moyen" | "À améliorer"
+    average_time_per_question: number; // secondes
+    average_time_per_quiz: number;     // secondes
+  }
+
+  // Types pour les tentatives de quiz
+  export interface UserQuizAttempt {
+    id: number;
     correct_answers: number;
-    // ajoute selon tes besoins
+    time_taken_seconds: number;
+    xp_earned: number;
+    attempted_at: string;
+    category: Category;
+    difficulty: Difficulty;
   }
   
