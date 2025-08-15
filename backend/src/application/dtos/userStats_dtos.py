@@ -30,6 +30,7 @@ class UserStatsResponseDTO(BaseModel):
         json_schema_extra = {
             "example": {
                 "user_id": 1,
+                "username": "john_doe",
                 "category": {
                     "id": 1,
                     "name": "Linux",
@@ -40,7 +41,7 @@ class UserStatsResponseDTO(BaseModel):
                 "difficulty": {
                     "id": 1,
                     "name": "Easy",
-                    "xp_factor": 1.0,
+                    "xp_factor": 0.8,
                     "user_attemps_nb": 3
                 },
                 "total_quizzes": 5,
@@ -48,10 +49,11 @@ class UserStatsResponseDTO(BaseModel):
                 "total_correct_answers": 60,
                 "total_xp": 1200.0,
                 "level_name": "Intermédiaire",
-                "ratio_correct_answers": 0.8,
-                "performance_rating": "Excellent",
+                "ratio_correct_answers": 80.0,
+                "performance_rating": "Bon",
                 "average_time_per_question": 45.5,
-                "average_time_per_quiz": 682.5
+                "average_time_per_quiz": 682.5,
+                "elo_rating": 1520.5
             }
         }
     
