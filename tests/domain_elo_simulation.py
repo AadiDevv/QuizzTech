@@ -56,9 +56,9 @@ USER_PROFILES = {
 
 # ⚡ CONFIGURATION DES DIFFICULTÉS
 DIFFICULTY_CONFIG = {
-    "facile": {"id": 1, "name": "Facile", "xp_factor": 1.0},
-    "moyen": {"id": 2, "name": "Moyen", "xp_factor": 1.4},
-    "difficile": {"id": 3, "name": "Difficile", "xp_factor": 1.8}
+    "facile": {"id": 1, "name": "Facile", "xp_factor": 0.8},
+    "moyen": {"id": 2, "name": "Moyen", "xp_factor": 1.3},
+    "difficile": {"id": 3, "name": "Difficile", "xp_factor": 1.6}
 }
 
 # 🏷️ CONFIGURATION DES CATÉGORIES  

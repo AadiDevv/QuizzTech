@@ -32,10 +32,43 @@ try:
     from domain.entities.user import User, UserStats, UserQuizAttempt
     from domain.entities.types import Category, Difficulty, Level
     DOMAIN_ENTITIES_AVAILABLE = True
+    print("✅ Entités du domaine importées avec succès")
 except ImportError as e:
     print(f"⚠️  Entités du domaine non disponibles: {e}")
     print("Utilisation de mock objects pour la simulation")
     DOMAIN_ENTITIES_AVAILABLE = False
+    # Mock objects fallback
+    class User:
+        def __init__(self, id, username, email, is_active=True):
+            self.id = id
+            self.username = username
+            self.email = email
+            self.is_active = is_active
+    
+    class UserStats:
+        def __init__(self, id, user, category, difficulty, total_quizzes, total_questions, 
+                     total_correct_answers, total_xp, level, total_time_spent, elo_rating):
+            self.id = id
+            self.user = user
+            self.category = category
+            self.difficulty = difficulty
+            self.total_quizzes = total_quizzes
+            self.total_questions = total_questions
+            self.total_correct_answers = total_correct_answers
+            self.total_xp = total_xp
+            self.level = level
+            self.total_time_spent = total_time_spent
+            self.elo_rating = elo_rating
+            
+        def K_factor(self):
+            return 30.0  # Valeur par défaut
+            
+        def expected_score(self):
+            difficulty_rating = 1500 + (self.difficulty.xp_factor - 1.0) * 200
+            return 1.0 / (1.0 + 10 ** ((difficulty_rating - self.elo_rating) / 400.0))
+            
+        def difficulty_rating(self):
+            return 1500 + (self.difficulty.xp_factor - 1.0) * 200
 
 # Configuration du logging
 def setup_logging(log_level=logging.INFO):
@@ -146,8 +179,14 @@ class UserProfile:
         
         # Effet de la difficulté (non-linéaire pour plus de réalisme)
         # Les difficultés élevées ont un impact disproportionné
-        difficulty_penalty = (difficulty_factor - 1.0) ** 1.2 * 0.15
-        adjusted_skill = max(0.05, current_skill - difficulty_penalty)
+        # Utiliser abs() pour éviter nombres complexes avec valeurs négatives
+        difficulty_diff = difficulty_factor - 1.0
+        difficulty_penalty = abs(difficulty_diff) ** 1.2 * 0.15
+        # Si difficulté < 1.0 (facile), c'est un bonus au lieu d'un malus
+        if difficulty_diff < 0:
+            adjusted_skill = min(0.98, current_skill + difficulty_penalty)
+        else:
+            adjusted_skill = max(0.05, current_skill - difficulty_penalty)
         
         # Facteur d'engagement (décroît légèrement avec le temps)
         # Simule la fatigue ou la démotivation progressive
@@ -159,7 +198,18 @@ class UserProfile:
         
         # Performance finale avec bruit réaliste
         final_performance = adjusted_skill * engagement
+        
+        # S'assurer que tous les paramètres sont des float réels
+        if not isinstance(final_performance, (int, float)) or not isinstance(dynamic_variance, (int, float)):
+            # Fallback sécurisé si calculs produisent des complexes
+            final_performance = float(self.base_success_rate)
+            dynamic_variance = float(self.variance)
+        
         noisy_performance = random.gauss(final_performance, dynamic_variance)
+        
+        # S'assurer que le résultat est un float réel
+        if not isinstance(noisy_performance, (int, float)):
+            noisy_performance = float(self.base_success_rate)
         
         return max(0.0, min(1.0, noisy_performance))
 
@@ -243,10 +293,9 @@ USER_PROFILES = {
 }
 
 DIFFICULTY_CONFIG = {
-    "facile": {"id": 1, "name": "Facile", "xp_factor": 1.0},
-    "moyen": {"id": 2, "name": "Moyen", "xp_factor": 1.6},
-    "difficile": {"id": 3, "name": "Difficile", "xp_factor": 2.2},
-    "expert": {"id": 4, "name": "Expert", "xp_factor": 3.0}  # Niveau expert ajouté
+    "facile": {"id": 1, "name": "Facile", "xp_factor": 0.8},
+    "moyen": {"id": 2, "name": "Moyen", "xp_factor": 1.0},
+    "difficile": {"id": 3, "name": "Difficile", "xp_factor": 1.3}
 }
 
 CATEGORY_CONFIG = {
@@ -848,21 +897,37 @@ class AdvancedEloSimulator:
             base_xp = correct_answers * 10 * difficulty.xp_factor
             total_xp += base_xp
             
-            # Mise à jour Elo avec logique réaliste
-            # Expected score basé sur rating relatif à la difficulté
-            difficulty_rating = 1500 + (difficulty.xp_factor - 1.0) * 200
-            expected_score = 1 / (1 + 10 ** ((difficulty_rating - current_elo) / 400))
+            # Utiliser TOUTES les méthodes du domaine pour être 100% dynamique
+            # Créer un UserStats complet avec vos vraies entités
+            temp_user = User(
+                id=user_id,
+                username=username,
+                email=f"{username}@simulation.test",
+                is_active=True
+            )
+            
+            temp_user_stats = UserStats(
+                id=None,
+                user=temp_user,
+                category=category,
+                difficulty=difficulty,
+                total_quizzes=attempt_num + 1,  # +1 car attempt_num commence à 0
+                total_questions=(attempt_num + 1) * self.config.questions_per_quiz,
+                total_correct_answers=correct_answers,
+                total_xp=total_xp,
+                level=self.level,
+                total_time_spent=0,
+                elo_rating=current_elo
+            )
+            
+            # Utiliser vos vraies méthodes du domaine !
+            expected_score = temp_user_stats.expected_score()      # Votre vraie logique
+            difficulty_rating = temp_user_stats.difficulty_rating()  # Votre vraie logique
+            k_factor = temp_user_stats.K_factor()                 # Votre vraie logique
+            
             actual_score = performance
             
-            # Facteur K décroissant avec l'expérience (plus réaliste)
-            if attempt_num <= 30:
-                k_factor = 40
-            elif attempt_num <= 200:
-                k_factor = 20  
-            else:
-                k_factor = 10
-            
-            # Calcul du changement Elo
+            # Calcul du changement Elo avec votre vraie logique
             elo_change = k_factor * (actual_score - expected_score)
             current_elo += elo_change
             
