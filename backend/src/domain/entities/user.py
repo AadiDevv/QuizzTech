@@ -50,10 +50,8 @@ class User:
 class UserStats:
     """Entité pour les statistiques détaillées par catégorie/difficulté"""
 
-    id: Optional[int]
+    # Champs obligatoires d'abord
     user: User
-    category: Optional[Category]
-    difficulty: Optional[Difficulty]
     total_quizzes: int
     total_questions: int
     total_correct_answers: int
@@ -61,6 +59,11 @@ class UserStats:
     level: Level
     total_time_spent: int
     elo_rating: float
+    
+    # Champs optionnels à la fin
+    id: Optional[int] = None
+    category: Optional[Category] = None
+    difficulty: Optional[Difficulty] = None
 
     def ratio_correct_answers(self) -> float:
         """Ratio de bonnes réponses sur le total de questions."""
@@ -188,7 +191,6 @@ class UserStats:
     ) -> "UserStats":
         """Crée de nouvelles stats à partir d'un premier attempt (logique métier)"""
         return UserStats(
-            id=None,  # Sera généré par la DB
             user=user,
             category=category or None,
             difficulty=difficulty or None,

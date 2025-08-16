@@ -9,7 +9,7 @@ from domain.entities.user import UserQuizAttempt, User, UserStats
 from application.dtos.userStats_dtos import UserStatsResponseDTO
 from application.dtos.types_dtos import CategoryResponseDTO, DifficultyResponseDTO
 # ---
-from typing import Optional, List
+from typing import Optional, List, Dict, Union
 
 
 class UserStatsUseCase:
@@ -54,6 +54,7 @@ class UserStatsUseCase:
         stats_to_create = []
         stats_to_update = []
         for category_id, difficulty_id in stats_configs:
+            print("Im here 2")
             prepared_stat = await self._prepare_single_stat(
                 attempt, total_questions_in_quiz, category_id, difficulty_id, existing_stats
             )
@@ -63,6 +64,7 @@ class UserStatsUseCase:
                 stats_to_update.append(prepared_stat["stat"])
         
         # Bulk upsert final
+        print("Im here 3")
         await self.user_stats_repo.bulk_upsert_user_stats(attempt.user.id, stats_to_update, stats_to_create, existing_stats)
     
     async def _prepare_single_stat(self, attempt: UserQuizAttempt, total_questions_in_quiz: int, 
@@ -76,7 +78,7 @@ class UserStatsUseCase:
         if attempt.user.id is None:
             raise ValueError("L'ID utilisateur est requis pour mettre à jour les stats")
         
-        response_object = {
+        response_object: Dict[str, Union[UserStats, bool]] = {
             "stat": None,
             "is_created": False,
         }
@@ -93,6 +95,7 @@ class UserStatsUseCase:
         else:
             # La stat n'existe pas → on la crée de zéro avec l'attempt
             default_level = await self.level_repo.get_default_level()
+            print("Im here 4")
             response_object["stat"] = UserStats.create_new_stats(
                 user=attempt.user,
                 category=attempt.category if category_id is not None else None,
@@ -101,6 +104,7 @@ class UserStatsUseCase:
                 attempt=attempt,
                 total_questions_in_quiz=total_questions_in_quiz,
             )
+            print("Im here 5")
             response_object["is_created"] = True
         # Recalculer niveau
         new_level = await self.level_repo.get_level_by_xp(response_object["stat"].total_xp)

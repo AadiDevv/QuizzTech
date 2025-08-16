@@ -152,6 +152,7 @@ class UserStatsRepository(IUserStatsRepository):
                 self._convert_to_model(s)
                 for s in stats_to_create
             ]
+            print("Im here -1")
             created_models = await UserStatsModel.bulk_create(models_to_create)
             created_stats = [self._convert_to_entity(
                 await UserStatsModel.get(id=model.id).prefetch_related('user', 'category', 'difficulty', 'level')
@@ -234,19 +235,33 @@ class UserStatsRepository(IUserStatsRepository):
         )
     def _convert_to_model(self, stats: UserStats) -> UserStatsModel:
         """Convertit une entité UserStats en modèle"""
-        return UserStatsModel(
-            id=stats.id or None,
-            user_id=stats.user.id,
-            category_id=stats.category.id if stats.category else None,
-            difficulty_id=stats.difficulty.id if stats.difficulty else None,
-            total_quizzes=stats.total_quizzes,
-            total_questions=stats.total_questions,
-            total_correct_answers=stats.total_correct_answers,
-            total_xp=stats.total_xp,
-            level_id=stats.level.id,
-            total_time_spent=stats.total_time_spent,
-            elo_rating=stats.elo_rating,
-        )
+        if stats.id is None:
+            return UserStatsModel(
+                user_id=stats.user.id,
+                category_id=stats.category.id if stats.category else None,
+                difficulty_id=stats.difficulty.id if stats.difficulty else None,
+                total_quizzes=stats.total_quizzes,
+                total_questions=stats.total_questions,
+                total_correct_answers=stats.total_correct_answers,
+                total_xp=stats.total_xp,
+                level_id=stats.level.id,
+                total_time_spent=stats.total_time_spent,
+                elo_rating=stats.elo_rating,
+            )
+        else:
+            return UserStatsModel(
+                id=stats.id,
+                user_id=stats.user.id,
+                category_id=stats.category.id if stats.category else None,
+                difficulty_id=stats.difficulty.id if stats.difficulty else None,
+                total_quizzes=stats.total_quizzes,
+                total_questions=stats.total_questions,
+                total_correct_answers=stats.total_correct_answers,
+                total_xp=stats.total_xp,
+                level_id=stats.level.id,
+                total_time_spent=stats.total_time_spent,
+                elo_rating=stats.elo_rating,
+            )
     
     
     
