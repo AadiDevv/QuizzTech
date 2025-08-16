@@ -7,7 +7,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { theme } from './src/styles/theme';
 
 import HomeScreen from './src/screens/HomeScreen.tsx';
-import MissionsScreen from './src/screens/MissionsScreen';
 import ClassementScreen from './src/screens/ClassementScreen';
 import ProfilScreen from './src/screens/ProfilScreen';
 
@@ -44,14 +43,14 @@ function AuthenticatedTabs() {
             case 'Home':
               iconName = 'home';
               break;
-            case 'Mes Missions':
-              iconName = 'disc-outline';
-              break;
             case 'Classement':
               iconName = 'podium-outline';
               break;
             case 'Profil':
               iconName = 'person';
+              break;
+            case 'Quiz':
+              iconName = 'help-circle-outline';
               break;
           }
 
@@ -72,7 +71,6 @@ function AuthenticatedTabs() {
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Quiz" component={QuizScreen} />
-      <Tab.Screen name="Mes Missions" component={MissionsScreen} />
       <Tab.Screen name="Classement" component={ClassementScreen} />
       <Tab.Screen name="Profil" component={ProfilScreen} />
     </Tab.Navigator>
