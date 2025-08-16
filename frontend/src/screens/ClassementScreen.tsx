@@ -64,48 +64,101 @@ function ClassementScreen() {
     );
   };
 
-  const renderGeneralRankingSection = () => {
-    const userIndex = generalRanking.findIndex(
-      (item) => user && item.username === user.username
-    );
+ const renderGeneralRankingSection = () => {
+  if (!user) return null;
 
-    const topTwo = generalRanking.slice(0, 2);
-
-    let contextualRows = [];
-    if (userIndex >= 2) {
-      const start = Math.max(2, userIndex - 1);
-      const end = Math.min(userIndex + 2, generalRanking.length);
-      contextualRows = generalRanking.slice(start, end);
-    }
-
-    const displayedData = showFullGeneral
-      ? generalRanking
-      : [...topTwo, ...contextualRows];
-
-    const uniqueDisplayed = Array.from(
-      new Map(displayedData.map((item) => [item.user_id, item])).values()
-    );
-
+  if (showFullGeneral) {
+    // afficher tout le classement
     return (
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Top général</Text>
         <View style={styles.cardContainer}>
-          {uniqueDisplayed.map((item) =>
-            renderPlayerRow(item, generalRanking.indexOf(item))
-          )}
-
+          {generalRanking.map((item, index) => renderPlayerRow(item, index))}
           <TouchableOpacity
             style={styles.button}
-            onPress={() => setShowFullGeneral(!showFullGeneral)}
+            onPress={() => setShowFullGeneral(false)}
           >
-            <Text style={styles.buttonText}>
-              {showFullGeneral ? 'REPLIER' : 'AFFICHER TOUT LE CLASSEMENT'}
-            </Text>
+            <Text style={styles.buttonText}>REPLIER</Text>
           </TouchableOpacity>
         </View>
       </View>
     );
-  };
+  }
+
+  const userIndex = generalRanking.findIndex(
+    (item) => item.username === user.username
+  );
+
+  if (userIndex === -1) {
+    // utilisateur non trouvé, on affiche le top 5 classique
+    return (
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Top général</Text>
+        <View style={styles.cardContainer}>
+          {generalRanking.slice(0, 5).map((item, index) => renderPlayerRow(item, index))}
+          <TouchableOpacity
+            style={styles.button}
+            onPress={() => setShowFullGeneral(true)}
+          >
+            <Text style={styles.buttonText}>AFFICHER TOUT LE CLASSEMENT</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  let displayedData = [];
+
+  if (userIndex === 0) {
+    displayedData = generalRanking.slice(0, 5);
+  } else if (userIndex === 1) {
+    displayedData = [
+      generalRanking[0],
+      generalRanking[1],
+      ...generalRanking.slice(2, 5),
+    ];
+  } else if (userIndex === generalRanking.length - 1) {
+    const len = generalRanking.length;
+    displayedData = [
+      generalRanking[0],
+      generalRanking[1],
+      generalRanking[len - 3],
+      generalRanking[len - 2],
+      generalRanking[len - 1],
+    ];
+  } else {
+    displayedData = [
+      generalRanking[0],
+      generalRanking[1],
+      generalRanking[userIndex - 1],
+      generalRanking[userIndex],
+      generalRanking[userIndex + 1],
+    ];
+  }
+
+  // enlever doublons éventuels
+  const uniqueDisplayed = Array.from(
+    new Map(displayedData.map((item) => [item.user_id, item])).values()
+  );
+
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>Top général</Text>
+      <View style={styles.cardContainer}>
+        {uniqueDisplayed.map((item) =>
+          renderPlayerRow(item, generalRanking.indexOf(item))
+        )}
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => setShowFullGeneral(true)}
+        >
+          <Text style={styles.buttonText}>AFFICHER TOUT LE CLASSEMENT</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+};
+
 
 
   const renderWeeklyRankingSection = () => {
