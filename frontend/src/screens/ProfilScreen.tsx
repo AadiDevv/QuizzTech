@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#333',
   },
   statsButton: {
-    backgroundColor: '#333',
+    backgroundColor: theme.colors.success, // modif Hamid: noir → vert
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   historyButton: {
-    backgroundColor: '#333',
+    backgroundColor: theme.colors.success, // modif Hamid: noir → vert
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',

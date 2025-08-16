@@ -33,9 +33,7 @@ export default function HomeScreen({ navigation }: any) {
             source={require("../../assets/quiz.png")} 
             style={styles.image} 
           />
-          <View style={styles.imageOverlay}>
-            <Ionicons name="flash" size={24} color={theme.colors.success} />
-          </View>
+          {/* modif Hamid: Suppression de l'overlay avec l'icône flash */}
         </View>
 
         {/* Description */}

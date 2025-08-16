@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     paddingLeft: theme.spacing.sm,
   },
   button: {
-    backgroundColor: '#222',
+    backgroundColor: theme.colors.success, // modif Hamid: noir → vert
     paddingVertical: theme.spacing.md,
     borderRadius: theme.borderRadius.md,
     alignItems: 'center',
