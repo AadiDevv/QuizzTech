@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   linkText: {
-    color: '#007AFF',
+    color: '#28a745', // modif Hamid: Changement couleur bleu → vert pour cohérence
     fontSize: 16,
   },
 });

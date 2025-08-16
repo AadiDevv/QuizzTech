@@ -68,7 +68,7 @@ export const styles = StyleSheet.create({
 
   // 🔥 RENOMMÉ : button → buttonAuth (pour les pages de connexion)
   buttonAuth: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.success, // modif Hamid: Changement couleur bleu → vert
     padding: theme.spacing.md,
     borderRadius: theme.borderRadius.md,
     alignItems: 'center',
@@ -88,7 +88,7 @@ export const styles = StyleSheet.create({
   },
 
   linkText: {
-    color: theme.colors.primary,
+    color: theme.colors.success, // modif Hamid: Changement couleur bleu → vert
     fontSize: 16,
   },
   
