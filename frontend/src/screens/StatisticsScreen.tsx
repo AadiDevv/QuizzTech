@@ -68,7 +68,7 @@ export default function StatisticsScreen({ onBack }: StatisticsScreenProps) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <ActivityIndicator size="large" color={theme.colors.success} /> {/* modif Hamid: Changement couleur bleu → vert */}
         <Text style={{ marginTop: 10, color: theme.colors.textSecondary }}>
           Chargement de vos statistiques...
         </Text>
@@ -94,7 +94,11 @@ export default function StatisticsScreen({ onBack }: StatisticsScreenProps) {
         <TouchableOpacity onPress={onBack} style={{ marginRight: theme.spacing.md }}>
           <Ionicons name="arrow-back" size={24} color={theme.colors.text} />
         </TouchableOpacity>
-        <Text style={[styles.titleAuth, { flex: 1, textAlign: 'left' }]}>📊 Mes Statistiques</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+          {/* modif Hamid: Changement de couleur bleu → vert */}
+          <Ionicons name="bar-chart" size={28} color={theme.colors.success} style={{ marginRight: 10 }} />
+          <Text style={[styles.titleAuth, { textAlign: 'left', marginBottom: 0 }]}>Mes Statistiques</Text>
+        </View>
       </View>
       
       {/* Stats globales */}
@@ -145,7 +149,7 @@ export default function StatisticsScreen({ onBack }: StatisticsScreenProps) {
       {/* Bouton pour charger les détails */}
       {!showDetails && (
         <TouchableOpacity 
-          style={[styles.buttonAuth, loadingDetails && styles.buttonDisabled]}
+          style={[styles.buttonAuth, { backgroundColor: theme.colors.success }, loadingDetails && styles.buttonDisabled]} // modif Hamid: Changement couleur bleu → vert
           onPress={loadAllStats}
           disabled={loadingDetails}
         >
