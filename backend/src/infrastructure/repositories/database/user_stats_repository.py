@@ -48,10 +48,10 @@ class UserStatsRepository(IUserStatsRepository):
     async def get_stats_for_all_users(self, limit: int = 50) -> List[UserStats]:
         """Récupère les stats de tous les utilisateurs, limité aux {limit} premiers par elo_rating"""
         stats_models = await (
-            UserStatsModel.all()
-            .prefetch_related("category", "difficulty", "level", "user")
-            .order_by("-elo_rating")
-            .limit(limit)
+        UserStatsModel.filter(category_id__isnull=True, difficulty_id__isnull=True)
+        .prefetch_related("category", "difficulty", "level", "user")
+        .order_by("-elo_rating")
+        .limit(limit)
         )
 
         return [self._convert_to_entity(stats_model) for stats_model in stats_models]
