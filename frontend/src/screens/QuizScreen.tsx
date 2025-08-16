@@ -1,22 +1,19 @@
 // src/screens/QuizScreen.tsx
-import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, ActivityIndicator, TextInput, Button, ScrollView, TouchableOpacity } from "react-native";
-import { getQuiz, QuizResponse } from "../services/quiz";
-import { submitAnswer } from "../services/quiz";
-// import { API_CONFIG } from "../config/api"; // <- plus besoin ici
+import React, { useState, useEffect, useMemo } from 'react';
+import { ScrollView, Text, View, TouchableOpacity, Button } from 'react-native';
+import { getQuiz, submitAnswer, submitQuizResults, QuizResponse, QuizFinalResult } from '../services/quiz'; // modif Hamid: Ajout submitQuizResults et QuizFinalResult
 
-function keyToLetter(k: string): "A"|"B"|"C"|"D"|"E"|"F" {
-  const m = k.match(/^answer_([a-f])$/i);
-  if (!m) throw new Error("Invalid answer key");
-  return m[1].toUpperCase() as any;
+function normalizeCorrectAnswer(v: string | null | undefined): "A"|"B"|"C"|"D"|"E"|"F"|null {
+  const m = (v || "").match(/answer_([a-f])/i);
+  return m ? (m[1].toUpperCase() as any) : null;
 }
 
-// accepte "D" ou "answer_d" ou null
-function normalizeCorrectAnswer(v: string | null | undefined): "A"|"B"|"C"|"D"|"E"|"F"|null {
-  if (!v) return null;
-  if (/^[A-F]$/.test(v)) return v as any;
-  const m = v.match(/^answer_([a-f])$/i);
-  return m ? (m[1].toUpperCase() as any) : null;
+function keyToLetter(key: string): "A"|"B"|"C"|"D"|"E"|"F" {
+  const map: Record<string, "A"|"B"|"C"|"D"|"E"|"F"> = {
+    answer_a: "A", answer_b: "B", answer_c: "C", 
+    answer_d: "D", answer_e: "E", answer_f: "F"
+  };
+  return map[key] || "A";
 }
 
 export default function QuizScreen() {
@@ -26,14 +23,18 @@ export default function QuizScreen() {
   const [error, setError] = useState<string | null>(null);
   const [quiz, setQuiz] = useState<QuizResponse | null>(null);
 
-  const [questionIndex, setQuestionIndex] = useState(0);     // index 0-based
-  const [selectedKey, setSelectedKey] = useState<string | null>(null); // "answer_a"
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [answered, setAnswered] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [serverCorrectLetter, setServerCorrectLetter] = useState<string | null>(null);
   const [serverFeedback, setServerFeedback] = useState<string | null>(null);
   const [score, setScore] = useState(0);
+  
+  // modif Hamid: NOUVEAU - Tracking du temps
+  const [startTime, setStartTime] = useState<Date | null>(null);
+  const [isQuizFinished, setIsQuizFinished] = useState(false);
 
   const currentQuestion = useMemo(
     () => (quiz ? quiz.questions[questionIndex] : null),
@@ -44,7 +45,6 @@ export default function QuizScreen() {
     setLoading(true);
     setError(null);
     try {
-      // console.log("➡️ Appel API sur:", API_CONFIG.baseURL); // optionnel: enlever si pas défini
       const data = await getQuiz({ category, difficulty });
       setQuiz(data);
       setQuestionIndex(0);
@@ -54,6 +54,8 @@ export default function QuizScreen() {
       setServerCorrectLetter(null);
       setServerFeedback(null);
       setScore(0);
+      setStartTime(new Date()); // modif Hamid: Démarrer le chrono
+      setIsQuizFinished(false); // modif Hamid: Reset du flag de fin
     } catch (e: any) {
       setError(e?.message ?? "Erreur");
     } finally {
@@ -68,8 +70,7 @@ export default function QuizScreen() {
     setIsSubmitting(true);
     setError(null);
     try {
-      const letter = keyToLetter(selectedKey); // ex: "C"
-      // IMPORTANT: on envoie l’INDEX, pas currentQuestion.id
+      const letter = keyToLetter(selectedKey);
       const resp = await submitAnswer(quiz.quiz_id, questionIndex, letter);
 
       setAnswered(true);
@@ -84,101 +85,106 @@ export default function QuizScreen() {
     }
   }
 
+  // modif Hamid: NOUVEAU - Fonction pour terminer le quiz
+  async function finishQuiz() {
+    console.log('🔍 finishQuiz() appelée'); // modif Hamid: Debug log
+    if (!quiz || !startTime || isQuizFinished) {
+      console.log('🔍 finishQuiz() - Conditions non remplies:', { quiz: !!quiz, startTime: !!startTime, isQuizFinished }); // modif Hamid: Debug log
+      return;
+    }
+    
+    try {
+      console.log('🔍 finishQuiz() - Calcul du temps...'); // modif Hamid: Debug log
+      const endTime = new Date();
+      const timeTakenSeconds = Math.floor((endTime.getTime() - startTime.getTime()) / 1000);
+      
+      const results: QuizFinalResult = {
+        category: quiz.category,
+        difficulty: quiz.difficulty,
+        correct_answers: score,
+        total_questions: quiz.questions.length,
+        time_taken_seconds: timeTakenSeconds,
+      };
+
+      console.log('🔍 finishQuiz() - Envoi des résultats:', results); // modif Hamid: Debug log
+      await submitQuizResults(results);
+      setIsQuizFinished(true);
+      console.log('✅ Résultats sauvegardés:', results);
+    } catch (e: any) {
+      console.error('❌ Erreur sauvegarde résultats:', e);
+      setError('Erreur lors de la sauvegarde des résultats');
+    }
+  }
+
   function handleNext() {
+    console.log('🔍 handleNext() appelée'); // modif Hamid: Debug log
     if (!quiz) return;
-    const last = questionIndex >= (quiz.total_questions ?? quiz.questions.length) - 1
-              || questionIndex >= quiz.questions.length - 1;
-    if (!last) {
+    const total = quiz.questions.length;
+    const isLast = questionIndex === total - 1;
+    
+    console.log('🔍 handleNext() - isLast:', isLast, 'questionIndex:', questionIndex, 'total:', total); // modif Hamid: Debug log
+    
+    if (!isLast) {
       setQuestionIndex((i) => i + 1);
       setSelectedKey(null);
       setAnswered(false);
       setIsCorrect(null);
       setServerCorrectLetter(null);
       setServerFeedback(null);
+    } else {
+      // modif Hamid: NOUVEAU - Sauvegarder automatiquement quand on termine la dernière question
+      console.log('🔍 handleNext() - Appel de finishQuiz()'); // modif Hamid: Debug log
+      finishQuiz();
     }
   }
 
   const total = quiz?.questions.length ?? 0;
   const isLast = questionIndex === total - 1;
+  
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }}>
-      <Text style={{ fontSize: 20, fontWeight: "bold", marginBottom: 12 }}>Quiz</Text>
-
-      {/* filtres de départ */}
-      {!quiz?.status || quiz.status !== "started" ? (
-        <>
-          <Text>Category</Text>
-          <TextInput value={category} onChangeText={setCategory} placeholder="Linux"
-            style={{ borderWidth: 1, padding: 8, borderRadius: 6, marginBottom: 8 }} autoCapitalize="none" />
-          <Text>Difficulty</Text>
-          <TextInput value={difficulty} onChangeText={setDifficulty} placeholder="Easy"
-            style={{ borderWidth: 1, padding: 8, borderRadius: 6, marginBottom: 8 }} autoCapitalize="none" />
-          <Button title="Charger" onPress={load} />
-        </>
-      ) : null}
-
-      {loading && <View style={{ marginTop: 16 }}><ActivityIndicator /></View>}
-      {error && <Text style={{ color: "red", marginTop: 12 }}>Erreur: {error}</Text>}
-
-      {quiz && (
-        <View style={{ marginTop: 16 }}>
-          <Text>Quiz ID: {quiz.quiz_id}</Text>
-          <Text>Catégorie: {quiz.category} — Difficulté: {quiz.difficulty}</Text>
-          <Text>Progression: {questionIndex + 1}/{total} — Score: {score}</Text>
+      {loading ? (
+        <Text>Chargement du quiz...</Text>
+      ) : error ? (
+        <View>
+          <Text style={{ color: "red", marginBottom: 8 }}>Erreur: {error}</Text>
+          <Button title="Réessayer" onPress={load} />
+        </View>
+      ) : (
+        <View>
+          <Text style={{ fontSize: 20, fontWeight: "bold", marginBottom: 12 }}>
+            Quiz {category} - {difficulty}
+          </Text>
+          <Text style={{ marginBottom: 16 }}>
+            Question {questionIndex + 1} / {total} - Score: {score}
+          </Text>
 
           {currentQuestion ? (
-            <View style={{ marginTop: 12, borderWidth: 1, borderRadius: 8, padding: 12 }}>
-              <Text style={{ fontWeight: "bold", marginBottom: 6 }}>{currentQuestion.question}</Text>
-              {currentQuestion.description ? (
-                <Text style={{ color: "#555", marginBottom: 6 }}>{currentQuestion.description}</Text>
-              ) : null}
+            <View>
+              <Text style={{ fontSize: 16, marginBottom: 16 }}>
+                {currentQuestion.question}
+              </Text>
 
-              {/* Options */}
-              {Object.entries(currentQuestion.answers || {})
-                .filter(([, v]) => v)
+              {/* Choix de réponses */}
+              {Object.entries(currentQuestion.answers)
+                .filter(([key, label]) => label !== null)
                 .map(([key, label]) => {
-                  const letter = keyToLetter(key);
-                  const selected = selectedKey === key;
-                  // coloration après réponse
-                  const showColors = answered;
-                  const isServerCorrect = showColors && serverCorrectLetter === letter;
-                  const bg = selected
-                    ? "#E3F2FD"
-                    : "#FAFAFA";
-                  const borderColor = showColors
-                    ? isServerCorrect
-                      ? "#4CAF50"
-                      : selected
-                      ? "#F44336"
-                      : "#DDD"
-                    : selected
-                    ? "#2196F3"
-                    : "#DDD";
-                  const color = showColors
-                    ? isServerCorrect
-                      ? "#2E7D32"
-                      : selected
-                      ? "#C62828"
-                      : "#222"
-                    : "#222";
-
+                  const isSelected = selectedKey === key;
                   return (
                     <TouchableOpacity
                       key={key}
-                      onPress={() => !answered && setSelectedKey(key)}
                       style={{
                         padding: 12,
-                        borderWidth: 1,
-                        borderColor,
-                        borderRadius: 8,
                         marginBottom: 8,
-                        backgroundColor: bg,
+                        backgroundColor: isSelected ? "#e3f2fd" : "#f5f5f5",
+                        borderWidth: isSelected ? 2 : 1,
+                        borderColor: isSelected ? "#1976d2" : "#ccc",
+                        borderRadius: 6,
                       }}
+                      onPress={() => !answered && setSelectedKey(key)}
                       disabled={answered}
                     >
-                      <Text style={{ fontWeight: "600", color }}>
-                        {letter}. {label}
-                      </Text>
+                      <Text>{keyToLetter(key)}. {label}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -192,16 +198,20 @@ export default function QuizScreen() {
                     {isCorrect ? "✅ Bonne réponse !" : "❌ Mauvaise réponse."}
                   </Text>
                   {serverFeedback ? <Text style={{ marginBottom: 6 }}>{serverFeedback}</Text> : null}
-                  <Button title={isLast ? "Terminer" : "Question suivante"} onPress={handleNext} />
+                  <Button title={isLast ? "Terminer le quiz" : "Question suivante"} onPress={handleNext} />
                 </View>
               )}
 
               {/* Fin du quiz */}
               {isLast && answered && (
                 <View style={{ marginTop: 12 }}>
-                  <Text style={{ fontSize: 16 }}>Terminé ! Score: {score}/{total}</Text>
+                  <Text style={{ fontSize: 16 }}>
+                    Quiz terminé ! Score: {score}/{total}
+                    {/* modif Hamid: NOUVEAU - Affichage du statut de sauvegarde */}
+                    {isQuizFinished ? " ✅ Sauvegardé" : ""}
+                  </Text>
                   <View style={{ height: 8 }} />
-                  <Button title="Rejouer" onPress={load} />
+                  <Button title="Nouveau quiz" onPress={load} />
                 </View>
               )}
             </View>

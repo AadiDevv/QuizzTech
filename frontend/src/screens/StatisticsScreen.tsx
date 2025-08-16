@@ -8,7 +8,7 @@ import { StatCard } from '../components/StatCard';
 import { UserStats } from '../types';
 
 interface StatisticsScreenProps {
-  onBack?: () => void;
+  onBack: () => void; // modif Hamid: Rendu obligatoire car toujours fourni
 }
 
 export default function StatisticsScreen({ onBack }: StatisticsScreenProps) {
@@ -18,7 +18,6 @@ export default function StatisticsScreen({ onBack }: StatisticsScreenProps) {
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
 
-  // Chargement initial - Stats globales uniquement
   useEffect(() => {
     loadGlobalStats();
   }, []);
@@ -26,82 +25,25 @@ export default function StatisticsScreen({ onBack }: StatisticsScreenProps) {
   const loadGlobalStats = async () => {
     try {
       setLoading(true);
-      
-      // 🧪 DONNÉES DE TEST EN DUR (à enlever plus tard)
-      const testStats: UserStats = {
-        user_id: 1,
-        username: "hamid",
-        category: null,
-        difficulty: null,
-        total_quizzes: 8,
-        total_questions: 120,
-        total_correct_answers: 96,
-        total_xp: 1500.0,
-        level_name: "Intermédiaire",
-        ratio_correct_answers: 80.0,
-        performance_rating: "Bon",
-        average_time_per_question: 35.5,
-        average_time_per_quiz: 450.0
-      };
-      
-      // Pour tester avec de vraies données, décommente cette ligne :
-      // const stats = await statsService.getGlobalStats();
-      
-      setGlobalStats(testStats); // Utilise les données de test
-      
+      const stats = await statsService.getGlobalStats(); // modif Hamid: Suppression des mocks, activation API
+      setGlobalStats(stats);
     } catch (error) {
       Alert.alert('Erreur', 'Impossible de charger les statistiques');
+      console.error('Erreur stats globales:', error); // modif Hamid: Ajout logs d'erreur
     } finally {
       setLoading(false);
     }
   };
 
-  // Lazy loading - Toutes les stats (déclenché par l'utilisateur)
   const loadAllStats = async () => {
     try {
       setLoadingDetails(true);
-      
-      // 🧪 DONNÉES DE TEST DÉTAILLÉES
-      const testDetailedStats: UserStats[] = [
-        {
-          user_id: 1,
-          username: "hamid",
-          category: { id: 1, name: "JavaScript", source: "custom", user_attemps_nb: 3 },
-          difficulty: { id: 1, name: "Facile", xp_factor: 1.0, user_attemps_nb: 3 },
-          total_quizzes: 3,
-          total_questions: 45,
-          total_correct_answers: 40,
-          total_xp: 450.0,
-          level_name: "Débutant",
-          ratio_correct_answers: 88.9,
-          performance_rating: "Excellent",
-          average_time_per_question: 30.0,
-          average_time_per_quiz: 400.0
-        },
-        {
-          user_id: 1,
-          username: "hamid",
-          category: { id: 2, name: "Python", source: "custom", user_attemps_nb: 2 },
-          difficulty: { id: 2, name: "Moyen", xp_factor: 1.5, user_attemps_nb: 2 },
-          total_quizzes: 2,
-          total_questions: 30,
-          total_correct_answers: 20,
-          total_xp: 600.0,
-          level_name: "Intermédiaire",
-          ratio_correct_answers: 66.7,
-          performance_rating: "Moyen",
-          average_time_per_question: 45.0,
-          average_time_per_quiz: 500.0
-        }
-      ];
-      
-      // Pour tester avec de vraies données, décommente cette ligne :
-      // const stats = await statsService.getAllStats();
-      
-      setAllStats(testDetailedStats);
+      const stats = await statsService.getAllStats(); // modif Hamid: Suppression des mocks, activation API
+      setAllStats(stats);
       setShowDetails(true);
     } catch (error) {
       Alert.alert('Erreur', 'Impossible de charger les détails');
+      console.error('Erreur stats détaillées:', error); // modif Hamid: Ajout logs d'erreur
     } finally {
       setLoadingDetails(false);
     }
@@ -148,12 +90,11 @@ export default function StatisticsScreen({ onBack }: StatisticsScreenProps) {
     <ScrollView style={{ flex: 1, backgroundColor: theme.colors.background, padding: theme.spacing.md }}>
       {/* Header avec bouton retour */}
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: theme.spacing.md }}>
-        {onBack && (
-          <TouchableOpacity onPress={onBack} style={{ marginRight: theme.spacing.md }}>
-            <Ionicons name="arrow-back" size={24} color={theme.colors.text} />
-          </TouchableOpacity>
-        )}
-        <Text style={[styles.titleAuth, { flex: 1, textAlign: onBack ? 'left' : 'center' }]}>📊 Mes Statistiques</Text>
+        {/* modif Hamid: Suppression du test conditionnel onBack, toujours présent */}
+        <TouchableOpacity onPress={onBack} style={{ marginRight: theme.spacing.md }}>
+          <Ionicons name="arrow-back" size={24} color={theme.colors.text} />
+        </TouchableOpacity>
+        <Text style={[styles.titleAuth, { flex: 1, textAlign: 'left' }]}>📊 Mes Statistiques</Text>
       </View>
       
       {/* Stats globales */}
@@ -227,7 +168,7 @@ export default function StatisticsScreen({ onBack }: StatisticsScreenProps) {
           </Text>
           
           {allStats
-            .filter(stat => stat.category !== null) // Filtrer les stats globales
+            .filter(stat => stat.category !== null)
             .map((stat, index) => (
               <View key={index} style={{ marginBottom: theme.spacing.md }}>
                 <Text style={{ fontSize: 16, fontWeight: 'bold', marginBottom: theme.spacing.sm, color: theme.colors.text }}>

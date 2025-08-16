@@ -4,7 +4,7 @@ import { UserStats } from '../types';
 
 class StatsService {
   private async getAuthHeaders() {
-    const token = await AsyncStorage.getItem('access_token');
+    const token = await AsyncStorage.getItem('token'); // modif Hamid: CORRIGÉ: 'access_token' → 'token'
     return {
       'Content-Type': 'application/json',
       ...(token && { 'Authorization': `Bearer ${token}` }),
