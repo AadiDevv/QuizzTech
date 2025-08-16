@@ -9,7 +9,7 @@ from domain.entities.user import UserQuizAttempt, User, UserStats
 from application.dtos.userStats_dtos import UserStatsResponseDTO
 from application.dtos.types_dtos import CategoryResponseDTO, DifficultyResponseDTO
 # ---
-from typing import Optional, List
+from typing import Optional, List, Dict, Union
 
 
 class UserStatsUseCase:
@@ -76,7 +76,7 @@ class UserStatsUseCase:
         if attempt.user.id is None:
             raise ValueError("L'ID utilisateur est requis pour mettre à jour les stats")
         
-        response_object = {
+        response_object: Dict[str, Union[UserStats, bool]] = {
             "stat": None,
             "is_created": False,
         }
