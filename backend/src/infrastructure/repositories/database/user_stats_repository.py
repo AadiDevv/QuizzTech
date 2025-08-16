@@ -60,6 +60,10 @@ class UserStatsRepository(IUserStatsRepository):
     async def create_user_stats(self, stats: UserStats) -> UserStats:
         """Crée de nouvelles stats pour un utilisateur"""
         try:
+            # Validation niveau
+            if not stats.level or stats.level.id is None:
+                raise ValueError(f"Level est requis pour créer UserStats. Level: {stats.level}")
+            
             stats_model = await UserStatsModel.create(
                 user_id=stats.user.id,
                 category_id=stats.category.id if stats.category else None,
@@ -234,19 +238,24 @@ class UserStatsRepository(IUserStatsRepository):
         )
     def _convert_to_model(self, stats: UserStats) -> UserStatsModel:
         """Convertit une entité UserStats en modèle"""
-        return UserStatsModel(
-            id=stats.id or None,
-            user_id=stats.user.id,
-            category_id=stats.category.id if stats.category else None,
-            difficulty_id=stats.difficulty.id if stats.difficulty else None,
-            total_quizzes=stats.total_quizzes,
-            total_questions=stats.total_questions,
-            total_correct_answers=stats.total_correct_answers,
-            total_xp=stats.total_xp,
-            level_id=stats.level.id,
-            total_time_spent=stats.total_time_spent,
-            elo_rating=stats.elo_rating,
-        )
+        model_data = {
+            "user_id": stats.user.id,
+            "category_id": stats.category.id if stats.category else None,
+            "difficulty_id": stats.difficulty.id if stats.difficulty else None,
+            "total_quizzes": stats.total_quizzes,
+            "total_questions": stats.total_questions,
+            "total_correct_answers": stats.total_correct_answers,
+            "total_xp": stats.total_xp,
+            "level_id": stats.level.id,
+            "total_time_spent": stats.total_time_spent,
+            "elo_rating": stats.elo_rating,
+        }
+        
+        # N'inclure l'id que s'il existe (pour les updates)
+        if stats.id is not None:
+            model_data["id"] = stats.id
+            
+        return UserStatsModel(**model_data)
     
     
     

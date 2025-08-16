@@ -93,6 +93,7 @@ class UserStatsUseCase:
         else:
             # La stat n'existe pas → on la crée de zéro avec l'attempt
             default_level = await self.level_repo.get_default_level()
+            
             response_object["stat"] = UserStats.create_new_stats(
                 user=attempt.user,
                 category=attempt.category if category_id is not None else None,

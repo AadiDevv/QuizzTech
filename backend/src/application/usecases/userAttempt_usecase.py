@@ -51,7 +51,7 @@ class UserAttemptUseCase:
 
         # 1. via [interface - repository] Validation et récupération des entités
         user, category, difficulty = await asyncio.gather(
-            self.user_repo.find_by_id(str(dto.user_id)),
+            self.user_repo.find_by_id(dto.user_id),
             self.type_repo.cat_find_by_id(dto.category_id),
             self.type_repo.diff_find_by_id(dto.difficulty_id)
         )
