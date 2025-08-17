@@ -421,7 +421,7 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
           </View>
 
           <View style={styles.catalogGrid}>
-            {/* modif Hamid: Grille 2x2 sans emojis - Front-End/Back-End en haut, Dev Ops/Réseaux en bas */}
+            {/* modif Hamid: Grille 2x2  - Front-End/Back-End en haut, Dev Ops/Réseaux en bas */}
             
             {/* Première ligne : Front-End et Back-End */}
             <View style={styles.catalogRow}>
