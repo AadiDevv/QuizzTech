@@ -26,15 +26,17 @@ interface CategorySelectionScreenProps {
   navigation: any;
   route: {
     params: {
-      type: 'frontend' | 'backend';
+      type: 'frontend' | 'backend' | 'network' | 'devops';
     };
   };
 }
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
-const FRONT_KEYS = ["HTML", "CSS", "JavaScript", "TypeScript", "React", "Next.js", "VueJS", "Angular", "Tailwind", "UI"];
-const BACK_KEYS = ["Node", "nodeJS", "PHP", "Laravel", "Python", "Django", "Postgres", "MySQL", "Kubernetes", "Docker", "Terraform", "Kafka", "Redis", "NestJS", "Go", "Java", "Spring"];
+const FRONT_KEYS = ["HTML", "CSS", "JavaScript", "React", "VueJS", "Next.js"]; // modif Hamid: catégories Front-End
+const BACK_KEYS = ["PHP", "Python", "nodeJS", "Laravel", "Django"]; // modif Hamid: catégories Back-End  
+const NETWORK_KEYS = ["Linux", "BASH", "Ubuntu", "Postgres", "MySQL", "Apache Kafka"]; // modif Hamid: catégories Réseaux
+const DEVOPS_KEYS = ["Docker", "Kubernetes", "Terraform", "Openshift", "cPanel", "WordPress"]; // modif Hamid: catégories DevOps
 
 export default function CategorySelectionScreen({ navigation, route }: CategorySelectionScreenProps) {
   const { token } = useContext(AuthContext);
@@ -47,8 +49,18 @@ export default function CategorySelectionScreen({ navigation, route }: CategoryS
   const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
 
   const isBackend = type === 'backend';
-  const title = isBackend ? 'Back-End' : 'Front-End';
-  const targetKeys = isBackend ? BACK_KEYS : FRONT_KEYS;
+  const isNetwork = type === 'network';
+  const isDevops = type === 'devops';
+  
+  const title = isBackend ? 'Back-End' 
+    : isNetwork ? 'Réseaux' 
+    : isDevops ? 'Dev Ops'
+    : 'Front-End';
+    
+  const targetKeys = isBackend ? BACK_KEYS 
+    : isNetwork ? NETWORK_KEYS
+    : isDevops ? DEVOPS_KEYS
+    : FRONT_KEYS;
 
   useEffect(() => {
     loadData();

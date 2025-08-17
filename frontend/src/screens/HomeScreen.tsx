@@ -342,39 +342,39 @@ function pickRandom<T>(arr: T[]): T | null {
 
   
   /** ======================================================================
-   * [H3] Explorer les catalogues — petits compteurs "Front-End"/"Back-End"
-   * (basé sur les noms de catégories ; modifiable sans impacter le reste)
+   * [H3] Explorer les catalogues — 4 catalogues : Front/Back/Réseaux/DevOps
+   * modif Hamid: 4 catalogues au lieu de 2
    * ====================================================================== */
   const FRONT_KEYS = [
     "HTML",
-    "CSS",
+    "CSS", 
     "JavaScript",
-    "TypeScript",
     "React",
-    "Next.js",
     "VueJS",
-    "Angular",
-    "Tailwind",
-    "UI",
+    "Next.js",
   ];
   const BACK_KEYS = [
-    "Node",
-    "nodeJS",
     "PHP",
-    "Laravel",
     "Python",
+    "nodeJS",
+    "Laravel",
     "Django",
+  ];
+  const NETWORK_KEYS = [
+    "Linux",
+    "BASH", 
+    "Ubuntu",
     "Postgres",
     "MySQL",
-    "Kubernetes",
+    "Apache Kafka",
+  ];
+  const DEVOPS_KEYS = [
     "Docker",
+    "Kubernetes", 
     "Terraform",
-    "Kafka",
-    "Redis",
-    "NestJS",
-    "Go",
-    "Java",
-    "Spring",
+    "Openshift",
+    "cPanel",
+    "WordPress",
   ];
 
   // [H3] helper: pick the first category name that actually exists in API results
@@ -390,6 +390,8 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
   }
   const frontCount = countByKeys(categories, FRONT_KEYS);
   const backCount = countByKeys(categories, BACK_KEYS);
+  const networkCount = countByKeys(categories, NETWORK_KEYS);
+  const devopsCount = countByKeys(categories, DEVOPS_KEYS);
 
 
 
@@ -412,22 +414,24 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
         {/* [H3] SECTION — Explorer les catalogues */}
         {/* modif Hamid: Déplacement de la section en haut + centrage du titre */}
         {/* ================================================================== */}
-        <View style={{ paddingHorizontal: theme.spacing.lg, marginTop: theme.spacing.lg }}>
+        <View style={{ paddingHorizontal: theme.spacing.lg, marginTop: theme.spacing.md }}> {/* modif Hamid: espacement réduit */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
             <Ionicons name="folder-open-outline" size={18} color={theme.colors.text} style={{ marginRight: 6 }} />
             <Text style={{ fontWeight: "700", fontSize: 16 }}>Explorer les catalogues</Text>
           </View>
 
-          <View style={styles.catalogRow}>
-            {/* modif Hamid: Navigation vers CategorySelectionScreen au lieu de sélection directe */}
-            {/* Front-End card */}
+          <View style={styles.catalogGrid}>
+            {/* modif Hamid: Grille 2x2 sans emojis - Front-End/Back-End en haut, Dev Ops/Réseaux en bas */}
+            
+            {/* Première ligne : Front-End et Back-End */}
+            <View style={styles.catalogRow}>
               <TouchableOpacity
                 style={styles.catalogCard}
                 activeOpacity={0.9}
                 onPress={() => navigation.navigate('CategorySelection', { type: 'frontend' })}
               >
                 <Text style={styles.catalogTitle}>Front-End</Text>
-                <Text style={styles.catalogSub}>{frontCount} catégories</Text> {/* modif Hamid: "catégories" au lieu de "questions" */}
+                <Text style={styles.catalogSub}>{frontCount} catégories</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -436,8 +440,30 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
                 onPress={() => navigation.navigate('CategorySelection', { type: 'backend' })}
               >
                 <Text style={styles.catalogTitle}>Back-End</Text>
-                <Text style={styles.catalogSub}>{backCount} catégories</Text> {/* modif Hamid: "catégories" au lieu de "questions" */}
+                <Text style={styles.catalogSub}>{backCount} catégories</Text>
               </TouchableOpacity>
+            </View>
+
+            {/* Deuxième ligne : Dev Ops et Réseaux */}
+            <View style={styles.catalogRow}>
+              <TouchableOpacity
+                style={styles.catalogCard}
+                activeOpacity={0.9}
+                onPress={() => navigation.navigate('CategorySelection', { type: 'devops' })}
+              >
+                <Text style={styles.catalogTitle}>Dev Ops</Text>
+                <Text style={styles.catalogSub}>{devopsCount} catégories</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.catalogCard}
+                activeOpacity={0.9}
+                onPress={() => navigation.navigate('CategorySelection', { type: 'network' })}
+              >
+                <Text style={styles.catalogTitle}>Réseaux</Text>
+                <Text style={styles.catalogSub}>{networkCount} catégories</Text>
+              </TouchableOpacity>
+            </View>
 
           </View>
         </View>
@@ -532,7 +558,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.md,
     padding: theme.spacing.lg,
     marginHorizontal: theme.spacing.lg,
-    marginTop: theme.spacing.lg,
+    marginTop: theme.spacing.md, // modif Hamid: espacement réduit entre les cards
     borderWidth: 1,
     borderColor: theme.colors.border,
   },
@@ -573,17 +599,36 @@ const styles = StyleSheet.create({
   secondaryDarkButtonText: { color: "#fff", fontWeight: "700" },
 
   // Explorer (H3)
-  catalogRow: { flexDirection: "row", gap: 12 },
+  catalogGrid: { 
+    gap: 12 // modif Hamid: grille 2x2 avec espacement
+  },
+  catalogRow: { 
+    flexDirection: "row", 
+    gap: 12, 
+    marginBottom: 12 // modif Hamid: ligne horizontale dans la grille
+  },
   catalogCard: {
-    flex: 1,
+    flex: 1, // modif Hamid: les cartes se partagent l'espace horizontal
     backgroundColor: "#fff",
     borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.lg,
+    padding: theme.spacing.md, // modif Hamid: padding réduit (md au lieu de lg)
     borderWidth: 2, // modif Hamid: bordure plus épaisse (2px)
     borderColor: theme.colors.success, // modif Hamid: bordure verte
+    alignItems: "center", // modif Hamid: centrage horizontal
+    justifyContent: "center", // modif Hamid: centrage vertical
   },
-  catalogTitle: { fontSize: 16, fontWeight: "700", marginBottom: 4, color: theme.colors.text },
-  catalogSub: { fontSize: 12, color: theme.colors.textSecondary },
+  catalogTitle: { 
+    fontSize: 16, 
+    fontWeight: "700", 
+    marginBottom: 4, 
+    color: theme.colors.text,
+    textAlign: "center" // modif Hamid: texte centré
+  },
+  catalogSub: { 
+    fontSize: 12, 
+    color: theme.colors.textSecondary,
+    textAlign: "center" // modif Hamid: texte centré
+  },
 
   // Boutons - conservés pour les boutons dans les cards
   primaryButton: {
