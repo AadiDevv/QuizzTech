@@ -17,6 +17,11 @@ interface Category {
   name: string;
 }
 
+interface Difficulty {
+  id: number;
+  name: string;
+}
+
 interface CategorySelectionScreenProps {
   navigation: any;
   route: {
@@ -36,31 +41,45 @@ export default function CategorySelectionScreen({ navigation, route }: CategoryS
   const { type } = route.params;
   
   const [categories, setCategories] = useState<Category[]>([]);
+  const [difficulties, setDifficulties] = useState<Difficulty[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
 
   const isBackend = type === 'backend';
   const title = isBackend ? 'Back-End' : 'Front-End';
   const targetKeys = isBackend ? BACK_KEYS : FRONT_KEYS;
 
   useEffect(() => {
-    loadCategories();
+    loadData();
   }, []);
 
-  const loadCategories = async () => {
+  const loadData = async () => {
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers.Authorization = `Bearer ${token}`;
       
-      const response = await fetch(`${BASE_URL}/types/categories`, { headers });
-      if (!response.ok) throw new Error('Erreur de chargement');
+      const [categoriesRes, difficultiesRes] = await Promise.all([
+        fetch(`${BASE_URL}/types/categories`, { headers }),
+        fetch(`${BASE_URL}/types/difficulties`, { headers })
+      ]);
       
-      const allCategories = await response.json() as Category[];
+      if (!categoriesRes.ok || !difficultiesRes.ok) throw new Error('Erreur de chargement');
+      
+      const allCategories = await categoriesRes.json() as Category[];
+      const allDifficulties = await difficultiesRes.json() as Difficulty[];
+      
       const filteredCategories = allCategories.filter(cat => 
         targetKeys.map(k => k.toLowerCase()).includes(cat.name.toLowerCase())
       );
       
       setCategories(filteredCategories);
+      setDifficulties(allDifficulties);
+      
+      // Sélection par défaut
+      if (allDifficulties.length > 0) {
+        setSelectedDifficulty(allDifficulties[0].name);
+      }
     } catch (error) {
       console.error('Erreur:', error);
     } finally {
@@ -69,10 +88,10 @@ export default function CategorySelectionScreen({ navigation, route }: CategoryS
   };
 
   const startQuiz = () => {
-    if (selectedCategory) {
+    if (selectedCategory && selectedDifficulty) {
       navigation.navigate('Quiz', {
         category: selectedCategory,
-        difficulty: 'Easy' // Difficulté par défaut
+        difficulty: selectedDifficulty
       });
     }
   };
@@ -116,11 +135,36 @@ export default function CategorySelectionScreen({ navigation, route }: CategoryS
               )}
             </TouchableOpacity>
           ))}
+
+          {/* Section Difficulté */}
+          <Text style={styles.sectionTitle}>
+            Niveau de difficulté
+          </Text>
+          
+          <View style={styles.difficultyRow}>
+            {difficulties.map((difficulty) => (
+              <TouchableOpacity
+                key={difficulty.id}
+                style={[
+                  styles.difficultyChip,
+                  selectedDifficulty === difficulty.name && styles.difficultyChipSelected
+                ]}
+                onPress={() => setSelectedDifficulty(difficulty.name)}
+              >
+                <Text style={[
+                  styles.difficultyText,
+                  selectedDifficulty === difficulty.name && styles.difficultyTextSelected
+                ]}>
+                  {difficulty.name}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
           
           <TouchableOpacity
-            style={[styles.startButton, !selectedCategory && styles.startButtonDisabled]}
+            style={[styles.startButton, (!selectedCategory || !selectedDifficulty) && styles.startButtonDisabled]}
             onPress={startQuiz}
-            disabled={!selectedCategory}
+            disabled={!selectedCategory || !selectedDifficulty}
           >
             <Ionicons name="play" size={20} color={theme.colors.background} style={{ marginRight: 8 }} />
             <Text style={styles.startButtonText}>Commencer le Quiz</Text>
@@ -208,6 +252,40 @@ const styles = StyleSheet.create({
   startButtonText: {
     color: theme.colors.background,
     fontSize: 16,
+    fontWeight: 'bold',
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+    marginTop: theme.spacing.xl,
+    marginBottom: theme.spacing.md,
+  },
+  difficultyRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.xl,
+  },
+  difficultyChip: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.sm,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  difficultyChipSelected: {
+    backgroundColor: theme.colors.success,
+    borderColor: theme.colors.success,
+  },
+  difficultyText: {
+    fontSize: 14,
+    color: theme.colors.text,
+    fontWeight: '500',
+  },
+  difficultyTextSelected: {
+    color: theme.colors.background,
     fontWeight: 'bold',
   },
 }); 

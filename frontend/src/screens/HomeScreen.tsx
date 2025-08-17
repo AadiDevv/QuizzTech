@@ -408,6 +408,38 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
           </View>
         </View>
 
+        {/* ================================================================== */}
+        {/* [H3] SECTION — Explorer les catalogues */}
+        {/* ================================================================== */}
+        <View style={{ paddingHorizontal: theme.spacing.lg, marginTop: theme.spacing.lg }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
+            <Ionicons name="folder-open-outline" size={18} color={theme.colors.text} style={{ marginRight: 6 }} />
+            <Text style={{ fontWeight: "700", fontSize: 16 }}>Explorer les catalogues</Text>
+          </View>
+
+          <View style={styles.catalogRow}>
+            {/* Front-End card */}
+              <TouchableOpacity
+                style={styles.catalogCard}
+                activeOpacity={0.9}
+                onPress={() => navigation.navigate('CategorySelection', { type: 'frontend' })}
+              >
+                <Text style={styles.catalogTitle}>Front-End</Text>
+                <Text style={styles.catalogSub}>{frontCount} catégories</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.catalogCard}
+                activeOpacity={0.9}
+                onPress={() => navigation.navigate('CategorySelection', { type: 'backend' })}
+              >
+                <Text style={styles.catalogTitle}>Back-End</Text>
+                <Text style={styles.catalogSub}>{backCount} catégories</Text>
+              </TouchableOpacity>
+
+          </View>
+        </View>
+
         {/* ===== Illustration (existant) ===== */}
         {/* <View style={styles.mainContent}>
           <View style={styles.imageContainer}>
@@ -470,40 +502,6 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
             </Text>
           )}
         </View>
-
-        {/* ================================================================== */}
-        {/* [H3] SECTION — Explorer les catalogues */}
-        {/* ================================================================== */}
-        <View style={{ paddingHorizontal: theme.spacing.lg, marginTop: theme.spacing.lg }}>
-          <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
-            <Ionicons name="folder-open-outline" size={18} color={theme.colors.text} style={{ marginRight: 6 }} />
-            <Text style={{ fontWeight: "700", fontSize: 16 }}>Explorer les catalogues</Text>
-          </View>
-
-          <View style={styles.catalogRow}>
-            {/* Front-End card */}
-              <TouchableOpacity
-                style={styles.catalogCard}
-                activeOpacity={0.9}
-                onPress={() => navigation.navigate('CategorySelection', { type: 'frontend' })}
-              >
-                <Text style={styles.catalogTitle}>Front-End</Text>
-                <Text style={styles.catalogSub}>{frontCount} questions</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.catalogCard}
-                activeOpacity={0.9}
-                onPress={() => navigation.navigate('CategorySelection', { type: 'backend' })}
-              >
-                <Text style={styles.catalogTitle}>Back-End</Text>
-                <Text style={styles.catalogSub}>{backCount} questions</Text>
-              </TouchableOpacity>
-
-
-          </View>
-        </View>
-
 
       </ScrollView>
     </SafeAreaView>
