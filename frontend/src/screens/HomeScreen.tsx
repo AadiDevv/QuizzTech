@@ -242,10 +242,6 @@ export default function HomeScreen({ navigation }: any) {
   const { token } = useContext(AuthContext);
 
   const [categories, setCategories] = useState<Category[]>([]);
-  const [difficulties, setDifficulties] = useState<Difficulty[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
-
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
@@ -323,32 +319,19 @@ function pickRandom<T>(arr: T[]): T | null {
         const headers: Record<string, string> = { "Content-Type": "application/json" };
         if (token) headers.Authorization = `Bearer ${token}`;
 
-        const [catsRes, diffsRes] = await Promise.all([
-          fetch(`${BASE_URL}/types/categories`, { headers }),
-          fetch(`${BASE_URL}/types/difficulties`, { headers }),
-        ]);
+        const catsRes = await fetch(`${BASE_URL}/types/categories`, { headers });
 
         if (!catsRes.ok) throw new Error(`Categories: ${catsRes.status}`);
-        if (!diffsRes.ok) throw new Error(`Difficulties: ${diffsRes.status}`);
 
         const cats = (await catsRes.json()) as Category[];
-        const diffs = (await diffsRes.json()) as Difficulty[];
 
         if (!mounted) return;
         setCategories(cats);
-        setDifficulties(diffs);
-
-        // présélection UX
-        setSelectedCategory(cats[0]?.name ?? null);
-        setSelectedDifficulty(diffs[0]?.name ?? null);
       } catch (e: any) {
         if (!mounted) return;
         setErr(e?.message ?? "Erreur de chargement.");
         // fallback doux pour ne pas casser l’écran
         setCategories((prev) => prev.length ? prev : [{ id: 1, name: "Linux" }]);
-        setDifficulties((prev) => prev.length ? prev : [{ id: 1, name: "Easy" }]);
-        setSelectedCategory((v) => v ?? "Linux");
-        setSelectedDifficulty((v) => v ?? "Easy");
       } finally {
         if (mounted) setLoading(false);
       }
@@ -409,7 +392,7 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
   const backCount = countByKeys(categories, BACK_KEYS);
 
 
-  const canStart = !!selectedCategory && !!selectedDifficulty;
+
 
  return (
     <SafeAreaView style={styles.container}>
@@ -502,16 +485,7 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
               <TouchableOpacity
                 style={styles.catalogCard}
                 activeOpacity={0.9}
-                onPress={() => {
-                  const randomFront = categories.filter((c) =>
-                    FRONT_KEYS.map(k => k.toLowerCase()).includes(c.name.toLowerCase())
-                  );
-                  const picked = pickRandom(randomFront);
-                  if (picked) {
-                    setSelectedCategory(picked.name);
-                    setSelectedDifficulty("Easy"); // ⬅︎ fix "Easy" par défaut
-                  }
-                }}
+                onPress={() => navigation.navigate('CategorySelection', { type: 'frontend' })}
               >
                 <Text style={styles.catalogTitle}>Front-End</Text>
                 <Text style={styles.catalogSub}>{frontCount} questions</Text>
@@ -520,16 +494,7 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
               <TouchableOpacity
                 style={styles.catalogCard}
                 activeOpacity={0.9}
-                onPress={() => {
-                  const randomBack = categories.filter((c) =>
-                    BACK_KEYS.map(k => k.toLowerCase()).includes(c.name.toLowerCase())
-                  );
-                  const picked = pickRandom(randomBack);
-                  if (picked) {
-                    setSelectedCategory(picked.name);
-                    setSelectedDifficulty("Easy"); // ⬅︎ fix "Easy" par défaut
-                  }
-                }}
+                onPress={() => navigation.navigate('CategorySelection', { type: 'backend' })}
               >
                 <Text style={styles.catalogTitle}>Back-End</Text>
                 <Text style={styles.catalogSub}>{backCount} questions</Text>
@@ -539,65 +504,7 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
           </View>
         </View>
 
-        {/* ===== Sélecteurs existants (catégorie & difficulté) ===== */}
-        <View style={styles.selectorBlock}>
-          <Text style={styles.selectorTitle}>Choisis une catégorie</Text>
-          {loading ? <ActivityIndicator /> : err ? <Text style={{ color: "red", marginBottom: 8 }}>{err}</Text> : null}
 
-          <View style={styles.chipsRow}>
-            {categories.map((c) => {
-              const active = selectedCategory === c.name;
-              return (
-                <TouchableOpacity
-                  key={`${c.id}-${c.name}`}
-                  style={[styles.chip, active && styles.chipActive]}
-                  onPress={() => setSelectedCategory(c.name)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.name}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <View style={{ height: theme.spacing.lg }} />
-
-          <Text style={styles.selectorTitle}>Niveau de difficulté</Text>
-          {loading ? <ActivityIndicator /> : null}
-          <View style={styles.chipsRow}>
-            {difficulties.map((d) => {
-              const active = selectedDifficulty === d.name;
-              return (
-                <TouchableOpacity
-                  key={`${d.id}-${d.name}`}
-                  style={[styles.chip, active && styles.chipActive]}
-                  onPress={() => setSelectedDifficulty(d.name)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{d.name}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* ===== CTA existants ===== */}
-        <View style={styles.ctaContainer}>
-          <TouchableOpacity
-            style={[styles.primaryButton, !canStart && { opacity: 0.5 }]}
-            disabled={!canStart}
-            onPress={() =>
-              navigation.navigate("Quiz", {
-                category: selectedCategory,
-                difficulty: selectedDifficulty,
-              })
-            }
-            activeOpacity={0.9}
-          >
-            <Ionicons name="play" size={20} color={theme.colors.background} style={{ marginRight: 8 }} />
-            <Text style={styles.primaryButtonText}>Commencer un Quiz</Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -678,25 +585,7 @@ const styles = StyleSheet.create({
   catalogTitle: { fontSize: 16, fontWeight: "700", marginBottom: 4, color: theme.colors.text },
   catalogSub: { fontSize: 12, color: theme.colors.textSecondary },
 
-  // Sélecteurs existants
-  selectorBlock: { paddingHorizontal: theme.spacing.lg, marginTop: theme.spacing.lg },
-  selectorTitle: { fontSize: 16, fontWeight: "700", marginBottom: theme.spacing.sm, color: theme.colors.text },
-  chipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    borderWidth: 1,
-    borderColor: theme.colors.border, // (rétabli si retiré)
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    marginRight: 8,
-    marginBottom: 8,
-  },
-  chipActive: { backgroundColor: theme.colors.success, borderColor: theme.colors.success },
-  chipText: { color: theme.colors.text },
-  chipTextActive: { color: theme.colors.background, fontWeight: "700" },
-
-  // CTA existants
-  ctaContainer: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.xl, gap: theme.spacing.md },
+  // Boutons - conservés pour les boutons dans les cards
   primaryButton: {
     backgroundColor: theme.colors.success,
     paddingVertical: theme.spacing.md,
@@ -706,15 +595,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   primaryButtonText: { color: theme.colors.background, fontSize: 16, fontWeight: "bold" },
-  secondaryButton: {
-    backgroundColor: "transparent",
-    paddingVertical: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.success,
-  },
-  secondaryButtonText: { color: theme.colors.success, fontSize: 16, fontWeight: "600" },
 });

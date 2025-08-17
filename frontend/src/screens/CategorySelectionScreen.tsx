@@ -1,0 +1,213 @@
+import React, { useContext, useEffect, useState } from 'react';
+import { 
+  View, 
+  Text, 
+  TouchableOpacity, 
+  StyleSheet, 
+  SafeAreaView, 
+  ActivityIndicator,
+  ScrollView 
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { AuthContext } from '../context/AuthContext';
+import { theme } from '../styles/theme';
+
+interface Category {
+  id: number;
+  name: string;
+}
+
+interface CategorySelectionScreenProps {
+  navigation: any;
+  route: {
+    params: {
+      type: 'frontend' | 'backend';
+    };
+  };
+}
+
+const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+
+const FRONT_KEYS = ["HTML", "CSS", "JavaScript", "TypeScript", "React", "Next.js", "VueJS", "Angular", "Tailwind", "UI"];
+const BACK_KEYS = ["Node", "nodeJS", "PHP", "Laravel", "Python", "Django", "Postgres", "MySQL", "Kubernetes", "Docker", "Terraform", "Kafka", "Redis", "NestJS", "Go", "Java", "Spring"];
+
+export default function CategorySelectionScreen({ navigation, route }: CategorySelectionScreenProps) {
+  const { token } = useContext(AuthContext);
+  const { type } = route.params;
+  
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  const isBackend = type === 'backend';
+  const title = isBackend ? 'Back-End' : 'Front-End';
+  const targetKeys = isBackend ? BACK_KEYS : FRONT_KEYS;
+
+  useEffect(() => {
+    loadCategories();
+  }, []);
+
+  const loadCategories = async () => {
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      
+      const response = await fetch(`${BASE_URL}/types/categories`, { headers });
+      if (!response.ok) throw new Error('Erreur de chargement');
+      
+      const allCategories = await response.json() as Category[];
+      const filteredCategories = allCategories.filter(cat => 
+        targetKeys.map(k => k.toLowerCase()).includes(cat.name.toLowerCase())
+      );
+      
+      setCategories(filteredCategories);
+    } catch (error) {
+      console.error('Erreur:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const startQuiz = () => {
+    if (selectedCategory) {
+      navigation.navigate('Quiz', {
+        category: selectedCategory,
+        difficulty: 'Easy' // Difficulté par défaut
+      });
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color={theme.colors.text} />
+        </TouchableOpacity>
+        <Text style={styles.title}>Catégories {title}</Text>
+      </View>
+
+      {loading ? (
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color={theme.colors.success} />
+        </View>
+      ) : (
+        <ScrollView style={styles.content}>
+          <Text style={styles.subtitle}>
+            Choisissez une catégorie pour commencer votre quiz
+          </Text>
+          
+          {categories.map((category) => (
+            <TouchableOpacity
+              key={category.id}
+              style={[
+                styles.categoryItem,
+                selectedCategory === category.name && styles.categoryItemSelected
+              ]}
+              onPress={() => setSelectedCategory(category.name)}
+            >
+              <Text style={[
+                styles.categoryText,
+                selectedCategory === category.name && styles.categoryTextSelected
+              ]}>
+                {category.name}
+              </Text>
+              {selectedCategory === category.name && (
+                <Ionicons name="checkmark" size={20} color={theme.colors.background} />
+              )}
+            </TouchableOpacity>
+          ))}
+          
+          <TouchableOpacity
+            style={[styles.startButton, !selectedCategory && styles.startButtonDisabled]}
+            onPress={startQuiz}
+            disabled={!selectedCategory}
+          >
+            <Ionicons name="play" size={20} color={theme.colors.background} style={{ marginRight: 8 }} />
+            <Text style={styles.startButtonText}>Commencer le Quiz</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  backButton: {
+    marginRight: theme.spacing.md,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+  },
+  loading: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: theme.spacing.lg,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: theme.colors.textSecondary,
+    marginVertical: theme.spacing.lg,
+    textAlign: 'center',
+  },
+  categoryItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: theme.spacing.lg,
+    marginVertical: theme.spacing.xs,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  categoryItemSelected: {
+    backgroundColor: theme.colors.success,
+    borderColor: theme.colors.success,
+  },
+  categoryText: {
+    fontSize: 16,
+    color: theme.colors.text,
+    fontWeight: '500',
+  },
+  categoryTextSelected: {
+    color: theme.colors.background,
+    fontWeight: 'bold',
+  },
+  startButton: {
+    backgroundColor: theme.colors.success,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: theme.spacing.lg,
+    borderRadius: theme.borderRadius.md,
+    marginTop: theme.spacing.xl,
+    marginBottom: theme.spacing.xl,
+  },
+  startButtonDisabled: {
+    backgroundColor: theme.colors.textSecondary,
+    opacity: 0.5,
+  },
+  startButtonText: {
+    color: theme.colors.background,
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+}); 

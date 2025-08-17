@@ -9,6 +9,7 @@ import { theme } from './src/styles/theme';
 import HomeScreen from './src/screens/HomeScreen.tsx';
 import ClassementScreen from './src/screens/ClassementScreen';
 import ProfilScreen from './src/screens/ProfilScreen';
+import CategorySelectionScreen from './src/screens/CategorySelectionScreen';
 
 import InscriptionScreen from './src/screens/InscriptionScreen';
 import ConnexionScreen from './src/screens/ConnexionScreen';
@@ -29,9 +30,17 @@ function LoadingScreen() {
   );
 }
 
-// Navigation pour les utilisateurs connectés (onglets)
+// Navigation pour les utilisateurs connectés (onglets + stack)
 function AuthenticatedTabs() {
   const { logout, user } = useContext(AuthContext);
+
+  const HomeStack = () => (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="HomeMain" component={HomeScreen} />
+      <Stack.Screen name="CategorySelection" component={CategorySelectionScreen} />
+      <Stack.Screen name="Quiz" component={QuizScreen} />
+    </Stack.Navigator>
+  );
 
   return (
     <Tab.Navigator
@@ -69,7 +78,7 @@ function AuthenticatedTabs() {
         ),
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Home" component={HomeStack} />
       <Tab.Screen name="Quiz" component={QuizScreen} />
       <Tab.Screen name="Classement" component={ClassementScreen} />
       <Tab.Screen name="Profil" component={ProfilScreen} />
