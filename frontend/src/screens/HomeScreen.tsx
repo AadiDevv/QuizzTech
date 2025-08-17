@@ -410,6 +410,7 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
 
         {/* ================================================================== */}
         {/* [H3] SECTION — Explorer les catalogues */}
+        {/* modif Hamid: Déplacement de la section en haut + centrage du titre */}
         {/* ================================================================== */}
         <View style={{ paddingHorizontal: theme.spacing.lg, marginTop: theme.spacing.lg }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
@@ -418,6 +419,7 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
           </View>
 
           <View style={styles.catalogRow}>
+            {/* modif Hamid: Navigation vers CategorySelectionScreen au lieu de sélection directe */}
             {/* Front-End card */}
               <TouchableOpacity
                 style={styles.catalogCard}
@@ -425,7 +427,7 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
                 onPress={() => navigation.navigate('CategorySelection', { type: 'frontend' })}
               >
                 <Text style={styles.catalogTitle}>Front-End</Text>
-                <Text style={styles.catalogSub}>{frontCount} catégories</Text>
+                <Text style={styles.catalogSub}>{frontCount} catégories</Text> {/* modif Hamid: "catégories" au lieu de "questions" */}
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -434,7 +436,7 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
                 onPress={() => navigation.navigate('CategorySelection', { type: 'backend' })}
               >
                 <Text style={styles.catalogTitle}>Back-End</Text>
-                <Text style={styles.catalogSub}>{backCount} catégories</Text>
+                <Text style={styles.catalogSub}>{backCount} catégories</Text> {/* modif Hamid: "catégories" au lieu de "questions" */}
               </TouchableOpacity>
 
           </View>
@@ -577,8 +579,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: theme.borderRadius.md,
     padding: theme.spacing.lg,
-    borderWidth: 2,
-    borderColor: theme.colors.success,
+    borderWidth: 2, // modif Hamid: bordure plus épaisse (2px)
+    borderColor: theme.colors.success, // modif Hamid: bordure verte
   },
   catalogTitle: { fontSize: 16, fontWeight: "700", marginBottom: 4, color: theme.colors.text },
   catalogSub: { fontSize: 12, color: theme.colors.textSecondary },
