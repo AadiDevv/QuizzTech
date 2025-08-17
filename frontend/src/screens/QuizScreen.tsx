@@ -16,7 +16,7 @@ function keyToLetter(key: string): "A"|"B"|"C"|"D"|"E"|"F" {
   return map[key] || "A";
 }
 
-export default function QuizScreen() {
+export default function QuizScreen({ route }: any) {
   const [category, setCategory] = useState("Linux");
   const [difficulty, setDifficulty] = useState("Easy");
   const [loading, setLoading] = useState(false);
@@ -35,6 +35,15 @@ export default function QuizScreen() {
   // modif Hamid: NOUVEAU - Tracking du temps
   const [startTime, setStartTime] = useState<Date | null>(null);
   const [isQuizFinished, setIsQuizFinished] = useState(false);
+  // adding timer
+  const [now, setNow] = useState<Date>(new Date());
+useEffect(() => {
+  const t = setInterval(() => setNow(new Date()), 1000);
+  return () => clearInterval(t);
+}, []);
+const elapsedSec = startTime ? Math.floor((now.getTime() - startTime.getTime()) / 1000) : 0;
+const fmt = (s: number) =>
+  `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
   const currentQuestion = useMemo(
     () => (quiz ? quiz.questions[questionIndex] : null),
@@ -62,8 +71,16 @@ export default function QuizScreen() {
       setLoading(false);
     }
   }
+  /* update category/difficulty if selected frome HomePage */
+  useEffect(() => {
+  const p = route?.params || {};
+  if (p.category) setCategory(p.category);
+  if (p.difficulty) setDifficulty(p.difficulty);
+}, [route?.params]);
 
-  useEffect(() => { load(); }, []);
+// Refresh the quiz if another one is selected
+useEffect(() => { load(); }, [category, difficulty]);
+
 
   async function handleValidate() {
     if (!quiz || !currentQuestion || !selectedKey) return;
@@ -116,6 +133,8 @@ export default function QuizScreen() {
     }
   }
 
+
+
   function handleNext() {
     console.log('🔍 handleNext() appelée'); // modif Hamid: Debug log
     if (!quiz) return;
@@ -156,7 +175,7 @@ export default function QuizScreen() {
             Quiz {category} - {difficulty}
           </Text>
           <Text style={{ marginBottom: 16 }}>
-            Question {questionIndex + 1} / {total} - Score: {score}
+            Question {questionIndex + 1} / {total} • Score: {score} • Temps: {fmt(elapsedSec)}
           </Text>
 
           {currentQuestion ? (
@@ -195,7 +214,8 @@ export default function QuizScreen() {
               ) : (
                 <View style={{ marginTop: 10 }}>
                   <Text style={{ marginBottom: 6, color: isCorrect ? "#2E7D32" : "#C62828", fontWeight: "600" }}>
-                    {isCorrect ? "✅ Bonne réponse !" : "❌ Mauvaise réponse."}
+                    {isCorrect ? "✅ Bonne réponse !" 
+                      : `❌ Mauvaise réponse.${serverCorrectLetter ? ` (Bonne : ${serverCorrectLetter})` : ""}`}
                   </Text>
                   {serverFeedback ? <Text style={{ marginBottom: 6 }}>{serverFeedback}</Text> : null}
                   <Button title={isLast ? "Terminer le quiz" : "Question suivante"} onPress={handleNext} />
