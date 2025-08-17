@@ -9,18 +9,44 @@ import { UserStats } from '../types';
 
 interface StatisticsScreenProps {
   onBack: () => void; // modif Hamid: Rendu obligatoire car toujours fourni
+  forceRefresh?: boolean; // modif Hamid: NOUVEAU - Force le rafraîchissement
 }
 
-export default function StatisticsScreen({ onBack }: StatisticsScreenProps) {
+export default function StatisticsScreen({ onBack, forceRefresh = false }: StatisticsScreenProps) {
   const [globalStats, setGlobalStats] = useState<UserStats | null>(null);
   const [allStats, setAllStats] = useState<UserStats[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0); // modif Hamid: NOUVEAU - Key pour forcer le refresh
 
   useEffect(() => {
     loadGlobalStats();
+  }, [refreshKey]); // modif Hamid: Déclencher le refresh quand refreshKey change
+
+  // modif Hamid: NOUVEAU - Effect pour forcer le refresh depuis l'extérieur
+  useEffect(() => {
+    if (forceRefresh) {
+      refresh();
+    }
+  }, [forceRefresh]);
+
+  // modif Hamid: NOUVEAU - Écouter les notifications de mise à jour des stats
+  useEffect(() => {
+    const unsubscribe = statsService.onStatsUpdated(() => {
+      console.log('🔄 Stats updated notification received - refreshing...');
+      refresh();
+    });
+    
+    return unsubscribe; // Cleanup à la destruction du composant
   }, []);
+
+  // modif Hamid: NOUVEAU - Fonction publique pour forcer le rafraîchissement
+  const refresh = () => {
+    setShowDetails(false);
+    setAllStats([]);
+    setRefreshKey(prev => prev + 1);
+  };
 
   const loadGlobalStats = async () => {
     try {
@@ -99,6 +125,10 @@ export default function StatisticsScreen({ onBack }: StatisticsScreenProps) {
           <Ionicons name="bar-chart" size={28} color={theme.colors.success} style={{ marginRight: 10 }} />
           <Text style={[styles.titleAuth, { textAlign: 'left', marginBottom: 0 }]}>Mes Statistiques</Text>
         </View>
+        {/* modif Hamid: NOUVEAU - Bouton refresh */}
+        <TouchableOpacity onPress={refresh} style={{ padding: 8 }}>
+          <Ionicons name="refresh-outline" size={24} color={loading ? theme.colors.textSecondary : theme.colors.success} />
+        </TouchableOpacity>
       </View>
       
       {/* Stats globales */}

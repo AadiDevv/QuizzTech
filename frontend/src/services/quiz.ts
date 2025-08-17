@@ -1,6 +1,7 @@
 // src/services/quiz.ts
 import { buildApiUrl } from "../config/api";
 import AsyncStorage from '@react-native-async-storage/async-storage'; // modif Hamid: Ajout pour authentification
+import { statsService } from './statsService'; // modif Hamid: NOUVEAU - Import pour notifier les changements de stats
 
 export type QuizResponse = {
   quiz_id: string;
@@ -99,15 +100,48 @@ export async function submitQuizResults(results: QuizFinalResult) {
   const currentUser = await getCurrentUser();
   console.log('🔍 submitQuizResults() - Current user:', currentUser); // modif Hamid: Debug log
   
+  // modif Hamid: NOUVEAU - Récupération dynamique des IDs catégorie et difficulté
+  const [categoriesResponse, difficultiesResponse] = await Promise.all([
+    fetch(buildApiUrl('/types/categories'), { headers: { 'Accept': 'application/json' } }),
+    fetch(buildApiUrl('/types/difficulties'), { headers: { 'Accept': 'application/json' } })
+  ]);
+
+  if (!categoriesResponse.ok || !difficultiesResponse.ok) {
+    throw new Error('Impossible de récupérer les catégories ou difficultés');
+  }
+
+  const categories = await categoriesResponse.json();
+  const difficulties = await difficultiesResponse.json();
+
+  console.log('🔍 submitQuizResults() - Categories récupérées:', categories.map((c: any) => ({ id: c.id, name: c.name })));
+  console.log('🔍 submitQuizResults() - Difficulties récupérées:', difficulties.map((d: any) => ({ id: d.id, name: d.name })));
+  console.log('🔍 submitQuizResults() - Recherche category:', results.category);
+  console.log('🔍 submitQuizResults() - Recherche difficulty:', results.difficulty);
+
+  // Mapper les noms vers les IDs
+  const category = categories.find((cat: any) => cat.name === results.category);
+  const difficulty = difficulties.find((diff: any) => diff.name === results.difficulty);
+
+  console.log('🔍 submitQuizResults() - Category trouvée:', category);
+  console.log('🔍 submitQuizResults() - Difficulty trouvée:', difficulty);
+
+  if (!category) {
+    console.error('❌ Catégorie introuvable:', results.category, 'dans', categories.map((c: any) => c.name));
+    throw new Error(`Catégorie "${results.category}" introuvable`);
+  }
+  if (!difficulty) {
+    console.error('❌ Difficulté introuvable:', results.difficulty, 'dans', difficulties.map((d: any) => d.name));
+    throw new Error(`Difficulté "${results.difficulty}" introuvable`);
+  }
+
   const url = buildApiUrl('/user-attempts');
   console.log('🔍 submitQuizResults() - URL:', url); // modif Hamid: Debug log
   
-  // TODO: Il faut récupérer les IDs category et difficulty depuis le backend
-  // Pour l'instant on utilise des valeurs par défaut
+  // modif Hamid: CORRIGÉ - Utilisation des IDs réels au lieu des valeurs hardcodées
   const payload = {
-    user_id: currentUser.id, // modif Hamid: CORRIGÉ - Ajout du user_id manquant
-    category_id: 1, // À corriger : mapper depuis results.category
-    difficulty_id: 1, // À corriger : mapper depuis results.difficulty  
+    user_id: currentUser.id,
+    category_id: category.id, // ✅ ID réel récupéré dynamiquement
+    difficulty_id: difficulty.id, // ✅ ID réel récupéré dynamiquement
     correct_answers: results.correct_answers,
     time_taken_seconds: results.time_taken_seconds,
   };
@@ -130,5 +164,9 @@ export async function submitQuizResults(results: QuizFinalResult) {
 
   const result = await res.json();
   console.log('🔍 submitQuizResults() - Success result:', result); // modif Hamid: Debug log
+  
+  // modif Hamid: NOUVEAU - Notifier que les stats ont été mises à jour
+  statsService.notifyStatsUpdated();
+  
   return result;
 }

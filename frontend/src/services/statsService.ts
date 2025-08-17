@@ -2,6 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_CONFIG } from '../config/api';
 import { UserStats } from '../types';
 
+// modif Hamid: NOUVEAU - Simple gestionnaire d'événements pour le refresh des stats
+type StatsEventListener = () => void;
+const statsEventListeners: StatsEventListener[] = [];
+
 class StatsService {
   private async getAuthHeaders() {
     const token = await AsyncStorage.getItem('token'); // modif Hamid: CORRIGÉ: 'access_token' → 'token'
@@ -9,6 +13,21 @@ class StatsService {
       'Content-Type': 'application/json',
       ...(token && { 'Authorization': `Bearer ${token}` }),
     };
+  }
+
+  // modif Hamid: NOUVEAU - Système d'événements simple
+  onStatsUpdated(listener: StatsEventListener) {
+    statsEventListeners.push(listener);
+    return () => {
+      const index = statsEventListeners.indexOf(listener);
+      if (index > -1) {
+        statsEventListeners.splice(index, 1);
+      }
+    };
+  }
+
+  notifyStatsUpdated() {
+    statsEventListeners.forEach(listener => listener());
   }
 
   /**
