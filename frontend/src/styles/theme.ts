@@ -10,6 +10,7 @@ export const theme = {
     textSecondary: '#666666',
     success: '#2ecc71',
     danger: '#e74c3c',
+    border: '#f9f9f9',
   },
   borderRadius: {
     sm: 4,
