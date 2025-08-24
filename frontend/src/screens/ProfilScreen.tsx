@@ -130,7 +130,7 @@ function ProfilScreen() {
               <Text style={styles.userName}>
                 {user?.username || 'Utilisateur'}
               </Text>
-              <Text style={styles.userTitle}>Développeuse Full Stack</Text>
+              <Text style={styles.userTitle}>{editableData.job}</Text>
             </View>
           </View>
 
