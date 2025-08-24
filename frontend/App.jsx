@@ -4,8 +4,6 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import Toast from 'react-native-toast-message';
-import toastConfig from './src/config/toastConfig';
 import { theme } from './src/styles/theme';
 
 import HomeScreen from './src/screens/HomeScreen.tsx';
@@ -38,7 +36,7 @@ function AuthenticatedTabs() {
 
   const HomeStack = () => (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="HomeMain" component={HomeScreen} />
+      <Stack.Screen name="Home" component={HomeScreen} />
       <Stack.Screen name="CategorySelection" component={CategorySelectionScreen} />
       <Stack.Screen name="Quiz" component={QuizScreen} />
     </Stack.Navigator>
@@ -138,8 +136,6 @@ export default function App() {
     <AuthProvider>
       <NavigationContainer>
         <AppNavigator />
-        {/* 🍞 Toast Provider avec configuration personnalisée */}
-        <Toast config={toastConfig} />
       </NavigationContainer>
     </AuthProvider>
   );
