@@ -5,6 +5,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  ViewStyle,
+  TextStyle,
 } from 'react-native';
 import errorTestSystem from '../utils/testErrorSystem';
 
@@ -18,7 +20,7 @@ import errorTestSystem from '../utils/testErrorSystem';
  * // Dans votre écran de développement:
  * {__DEV__ && <ErrorTestPanel />}
  */
-const ErrorTestPanel = () => {
+const ErrorTestPanel: React.FC = () => {
   if (!__DEV__) {
     return null; // Ne s'affiche pas en production
   }
@@ -90,7 +92,26 @@ const ErrorTestPanel = () => {
   );
 };
 
-const styles = StyleSheet.create({
+interface Styles {
+  container: ViewStyle;
+  title: TextStyle;
+  subtitle: TextStyle;
+  section: ViewStyle;
+  sectionTitle: TextStyle;
+  button: ViewStyle;
+  primaryButton: ViewStyle;
+  secondaryButton: ViewStyle;
+  successButton: ViewStyle;
+  warningButton: ViewStyle;
+  infoButton: ViewStyle;
+  buttonText: TextStyle;
+  buttonTextSecondary: TextStyle;
+  warning: TextStyle;
+  footer: ViewStyle;
+  footerText: TextStyle;
+}
+
+const styles = StyleSheet.create<Styles>({
   container: {
     backgroundColor: '#f8f9fa',
     padding: 20,

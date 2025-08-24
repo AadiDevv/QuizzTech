@@ -9,27 +9,54 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+// Utilisation du type any pour la navigation (compatible avec votre setup)
+type NavigationProp = any;
 import { api } from '../services/apiClient';
 import { showErrorToast, showSuccessToast } from '../utils/ErrorUtils';
+import { RegisterRequest } from '../types';
+
+/**
+ * Props pour l'écran d'inscription
+ */
+interface ExampleRegisterScreenProps {
+  navigation: NavigationProp;
+}
+
+/**
+ * Interface pour les données du formulaire
+ */
+interface FormData extends RegisterRequest {
+  confirmPassword: string;
+}
+
+/**
+ * Interface pour les erreurs de validation
+ */
+interface FormErrors {
+  username?: string;
+  email?: string;
+  password?: string;
+  confirmPassword?: string;
+}
 
 /**
  * 📝 Exemple d'écran d'inscription modernisé
  * Utilise le système complet de gestion d'erreurs avec toasts
  */
-const ExampleRegisterScreen = ({ navigation }) => {
-  const [formData, setFormData] = useState({
+const ExampleRegisterScreen: React.FC<ExampleRegisterScreenProps> = ({ navigation }) => {
+  const [formData, setFormData] = useState<FormData>({
     username: '',
     email: '',
     password: '',
     confirmPassword: '',
   });
-  const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState<boolean>(false);
+  const [errors, setErrors] = useState<FormErrors>({});
 
   /**
    * 📝 Gestion des changements de champs
    */
-  const handleInputChange = (field, value) => {
+  const handleInputChange = (field: keyof FormData, value: string): void => {
     setFormData(prev => ({
       ...prev,
       [field]: value,
@@ -39,7 +66,7 @@ const ExampleRegisterScreen = ({ navigation }) => {
     if (errors[field]) {
       setErrors(prev => ({
         ...prev,
-        [field]: null,
+        [field]: undefined,
       }));
     }
   };
@@ -47,8 +74,8 @@ const ExampleRegisterScreen = ({ navigation }) => {
   /**
    * ✅ Validation côté client avec feedback visuel
    */
-  const validateForm = () => {
-    const newErrors = {};
+  const validateForm = (): boolean => {
+    const newErrors: FormErrors = {};
     const { username, email, password, confirmPassword } = formData;
 
     // Validation nom d'utilisateur
@@ -83,7 +110,7 @@ const ExampleRegisterScreen = ({ navigation }) => {
     const firstError = Object.values(newErrors)[0];
     if (firstError) {
       showErrorToast({
-        type: 'VALIDATION',
+        type: 'VALIDATION' as any,
         message: firstError
       }, { title: '⚠️ Validation échouée' });
       return false;
@@ -95,7 +122,7 @@ const ExampleRegisterScreen = ({ navigation }) => {
   /**
    * 🚀 Gestion de l'inscription avec le nouveau système
    */
-  const handleRegister = async () => {
+  const handleRegister = async (): Promise<void> => {
     if (!validateForm()) {
       return;
     }
@@ -104,7 +131,8 @@ const ExampleRegisterScreen = ({ navigation }) => {
 
     try {
       // Utilisation directe du client API avec gestion automatique des erreurs
-      const response = await api.register(formData);
+      const { confirmPassword, ...registerData } = formData;
+      const response = await api.register(registerData);
 
       // Le toast de succès est déjà affiché par le client API
       // Redirection après un délai
@@ -114,10 +142,10 @@ const ExampleRegisterScreen = ({ navigation }) => {
 
     } catch (error) {
       // L'erreur a déjà été traitée automatiquement
-      console.log('Inscription échouée:', error.message);
+      console.log('Inscription échouée:', (error as Error).message);
       
       // On pourrait ajouter une logique spécifique selon le type d'erreur
-      if (error.response?.status === 422) {
+      if ('response' in (error as any) && (error as any).response?.status === 422) {
         // Par exemple, focus sur le premier champ en erreur
         console.log('Erreurs de validation détectées');
       }
@@ -129,7 +157,7 @@ const ExampleRegisterScreen = ({ navigation }) => {
   /**
    * 🎨 Exemple d'utilisation manuelle des toasts (sans API)
    */
-  const handleTestToasts = () => {
+  const handleTestToasts = (): void => {
     // Toast d'information
     showSuccessToast('Ceci est un test de notification de succès !', {
       title: '✅ Test réussi',
@@ -139,7 +167,7 @@ const ExampleRegisterScreen = ({ navigation }) => {
     // Toast d'erreur après délai
     setTimeout(() => {
       showErrorToast({
-        type: 'VALIDATION',
+        type: 'VALIDATION' as any,
         message: 'Ceci est un exemple d\'erreur de validation'
       }, { 
         title: '⚠️ Test d\'erreur',

@@ -1,6 +1,7 @@
-import axios from 'axios';
+import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { API_CONFIG } from '../config/api';
 import { handleError, showSuccessToast } from '../utils/ErrorUtils';
+import { LoginRequest, RegisterRequest, AuthResponse, User } from '../types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
@@ -8,8 +9,32 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * Utilise axios avec intercepteurs pour toutes les requêtes
  */
 
+/**
+ * Options pour les requêtes API
+ */
+interface ApiRequestOptions {
+  showErrorToast?: boolean;
+  errorContext?: string;
+  toastOptions?: {
+    title?: string;
+    duration?: number;
+    position?: 'top' | 'bottom';
+  };
+  config?: AxiosRequestConfig;
+}
+
+/**
+ * Configuration par défaut pour les options
+ */
+const defaultApiOptions: Required<Omit<ApiRequestOptions, 'config'>> & { config: AxiosRequestConfig } = {
+  showErrorToast: true,
+  errorContext: 'API',
+  toastOptions: {},
+  config: {}
+};
+
 // 📡 Configuration de l'instance axios
-const apiClient = axios.create({
+const apiClient: AxiosInstance = axios.create({
   baseURL: API_CONFIG.baseURL,
   timeout: API_CONFIG.timeout,
   headers: {
@@ -33,7 +58,7 @@ apiClient.interceptors.request.use(
     // Ajouter le token d'authentification si disponible
     try {
       const token = await AsyncStorage.getItem('access_token');
-      if (token) {
+      if (token && config.headers) {
         config.headers.Authorization = `Bearer ${token}`;
       }
     } catch (error) {
@@ -52,7 +77,7 @@ apiClient.interceptors.request.use(
  * 📥 Intercepteur de réponse - gestion automatique des erreurs
  */
 apiClient.interceptors.response.use(
-  (response) => {
+  (response: AxiosResponse) => {
     // Log de la réponse en développement
     if (__DEV__) {
       console.log(`✅ [API] Response ${response.status}:`, response.data);
@@ -72,23 +97,19 @@ apiClient.interceptors.response.use(
 class ApiClient {
   /**
    * 📡 Méthode générique pour faire des requêtes avec gestion d'erreurs
-   * @param {Object} config - Configuration axios
-   * @param {Object} options - Options de gestion d'erreurs
-   * @returns {Promise} - Données de la réponse
+   * @param config - Configuration axios
+   * @param options - Options de gestion d'erreurs
+   * @returns Données de la réponse
    */
-  async request(config, options = {}) {
-    const {
-      showErrorToast = true,
-      errorContext = 'API',
-      toastOptions = {}
-    } = options;
+  async request<T = any>(config: AxiosRequestConfig, options: ApiRequestOptions = {}): Promise<T> {
+    const mergedOptions = { ...defaultApiOptions, ...options };
 
     try {
-      const response = await apiClient(config);
+      const response: AxiosResponse<T> = await apiClient(config);
       return response.data;
     } catch (error) {
-      if (showErrorToast) {
-        handleError(error, errorContext, toastOptions);
+      if (mergedOptions.showErrorToast) {
+        handleError(error, mergedOptions.errorContext, mergedOptions.toastOptions);
       }
       throw error; // Re-lance l'erreur pour permettre la gestion dans les composants
     }
@@ -97,8 +118,8 @@ class ApiClient {
   /**
    * 🟢 GET Request
    */
-  async get(url, options = {}) {
-    return this.request({
+  async get<T = any>(url: string, options: ApiRequestOptions = {}): Promise<T> {
+    return this.request<T>({
       method: 'GET',
       url,
       ...options.config
@@ -108,8 +129,8 @@ class ApiClient {
   /**
    * 🔵 POST Request
    */
-  async post(url, data = null, options = {}) {
-    return this.request({
+  async post<T = any>(url: string, data?: any, options: ApiRequestOptions = {}): Promise<T> {
+    return this.request<T>({
       method: 'POST',
       url,
       data,
@@ -120,8 +141,8 @@ class ApiClient {
   /**
    * 🟡 PUT Request
    */
-  async put(url, data = null, options = {}) {
-    return this.request({
+  async put<T = any>(url: string, data?: any, options: ApiRequestOptions = {}): Promise<T> {
+    return this.request<T>({
       method: 'PUT',
       url,
       data,
@@ -132,8 +153,8 @@ class ApiClient {
   /**
    * 🟠 PATCH Request
    */
-  async patch(url, data = null, options = {}) {
-    return this.request({
+  async patch<T = any>(url: string, data?: any, options: ApiRequestOptions = {}): Promise<T> {
+    return this.request<T>({
       method: 'PATCH',
       url,
       data,
@@ -144,8 +165,8 @@ class ApiClient {
   /**
    * 🔴 DELETE Request
    */
-  async delete(url, options = {}) {
-    return this.request({
+  async delete<T = any>(url: string, options: ApiRequestOptions = {}): Promise<T> {
+    return this.request<T>({
       method: 'DELETE',
       url,
       ...options.config
@@ -155,9 +176,10 @@ class ApiClient {
   /**
    * 🔐 Connexion avec gestion d'erreurs et succès
    */
-  async login(email, password) {
+  async login(email: string, password: string): Promise<AuthResponse> {
     try {
-      const response = await this.post('/users/login', { email, password }, {
+      const loginData: LoginRequest = { email, password };
+      const response = await this.post<AuthResponse>('/users/login', loginData, {
         errorContext: 'Connexion',
         toastOptions: { title: 'Erreur de connexion' }
       });
@@ -178,9 +200,9 @@ class ApiClient {
   /**
    * 📝 Inscription avec gestion d'erreurs et succès
    */
-  async register(userData) {
+  async register(userData: RegisterRequest): Promise<AuthResponse> {
     try {
-      const response = await this.post('/users/register', userData, {
+      const response = await this.post<AuthResponse>('/users/register', userData, {
         errorContext: 'Inscription',
         toastOptions: { title: 'Erreur d\'inscription' }
       });
@@ -200,7 +222,7 @@ class ApiClient {
   /**
    * 🚪 Déconnexion
    */
-  async logout() {
+  async logout(): Promise<void> {
     try {
       await AsyncStorage.removeItem('access_token');
       showSuccessToast('Déconnexion réussie', { title: '👋 À bientôt' });
@@ -212,7 +234,7 @@ class ApiClient {
   /**
    * 🔍 Vérifier si l'utilisateur est connecté
    */
-  async isAuthenticated() {
+  async isAuthenticated(): Promise<boolean> {
     try {
       const token = await AsyncStorage.getItem('access_token');
       return !!token;
@@ -224,8 +246,8 @@ class ApiClient {
   /**
    * 👤 Récupérer les informations du profil utilisateur
    */
-  async getProfile() {
-    return this.get('/users/profile', {
+  async getProfile(): Promise<User> {
+    return this.get<User>('/users/profile', {
       errorContext: 'Profil utilisateur',
       toastOptions: { title: 'Erreur de profil' }
     });
@@ -234,9 +256,9 @@ class ApiClient {
   /**
    * 🔄 Mettre à jour le profil utilisateur
    */
-  async updateProfile(userData) {
+  async updateProfile(userData: Partial<User>): Promise<User> {
     try {
-      const response = await this.put('/users/profile', userData, {
+      const response = await this.put<User>('/users/profile', userData, {
         errorContext: 'Mise à jour profil',
         toastOptions: { title: 'Erreur de mise à jour' }
       });
@@ -251,23 +273,23 @@ class ApiClient {
   /**
    * 🎯 Méthodes pour les quiz (exemples)
    */
-  async getQuizzes() {
-    return this.get('/quizzes', {
+  async getQuizzes(): Promise<any[]> {
+    return this.get<any[]>('/quizzes', {
       errorContext: 'Chargement des quiz',
       toastOptions: { title: 'Erreur de chargement' }
     });
   }
 
-  async getQuiz(quizId) {
-    return this.get(`/quizzes/${quizId}`, {
+  async getQuiz(quizId: number): Promise<any> {
+    return this.get<any>(`/quizzes/${quizId}`, {
       errorContext: 'Chargement du quiz',
       toastOptions: { title: 'Quiz introuvable' }
     });
   }
 
-  async submitQuizAnswer(quizId, answers) {
+  async submitQuizAnswer(quizId: number, answers: any): Promise<any> {
     try {
-      const response = await this.post(`/quizzes/${quizId}/submit`, answers, {
+      const response = await this.post<any>(`/quizzes/${quizId}/submit`, answers, {
         errorContext: 'Soumission du quiz',
         toastOptions: { title: 'Erreur de soumission' }
       });
@@ -287,14 +309,18 @@ class ApiClient {
    * 🔧 Faire une requête sans gestion automatique d'erreurs
    * (pour les cas où on veut gérer manuellement)
    */
-  async rawRequest(config) {
-    return apiClient(config);
+  async rawRequest<T = any>(config: AxiosRequestConfig): Promise<AxiosResponse<T>> {
+    return apiClient<T>(config);
   }
 
   /**
    * 📊 Obtenir les statistiques de l'API (headers, etc.)
    */
-  getApiStats() {
+  getApiStats(): {
+    baseURL: string | undefined;
+    timeout: number | undefined;
+    defaultHeaders: any;
+  } {
     return {
       baseURL: apiClient.defaults.baseURL,
       timeout: apiClient.defaults.timeout,

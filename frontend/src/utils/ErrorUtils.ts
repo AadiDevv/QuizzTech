@@ -1,4 +1,5 @@
 import Toast from 'react-native-toast-message';
+import { ErrorType, AppError } from '../types';
 
 /**
  * 🎯 Utilitaires pour la gestion centralisée des erreurs
@@ -6,50 +7,100 @@ import Toast from 'react-native-toast-message';
  */
 
 /**
- * Types d'erreurs supportés
+ * Interface pour les erreurs de validation FastAPI (format 422)
  */
-export const ERROR_TYPES = {
-  NETWORK: 'NETWORK',
-  VALIDATION: 'VALIDATION',
-  SERVER: 'SERVER',
-  AUTHENTICATION: 'AUTHENTICATION',
-  UNKNOWN: 'UNKNOWN'
-};
+interface ValidationErrorDetail {
+  type: string;
+  loc: string[];
+  msg: string;
+  ctx?: {
+    reason?: string;
+  };
+}
+
+interface FastAPIValidationError {
+  detail: ValidationErrorDetail[];
+}
+
+/**
+ * Interface pour les erreurs métier (format 400)
+ */
+interface BusinessError {
+  detail: string;
+}
+
+/**
+ * Interface pour les réponses d'erreur génériques
+ */
+interface GenericErrorResponse {
+  message?: string;
+  detail?: string | ValidationErrorDetail[];
+}
+
+/**
+ * Interface pour les erreurs axios
+ */
+interface AxiosError extends Error {
+  response?: {
+    status: number;
+    data: GenericErrorResponse;
+  };
+  code?: string;
+}
+
+/**
+ * Options pour l'affichage des toasts
+ */
+interface ToastOptions {
+  title?: string;
+  duration?: number;
+  position?: 'top' | 'bottom';
+}
+
+/**
+ * Configuration pour les différents types de toasts
+ */
+interface ToastConfig {
+  type: 'success' | 'error' | 'info' | 'warning';
+  text1: string;
+  backgroundColor: string;
+}
 
 /**
  * 🔍 Parse une erreur backend selon les différents formats possibles
- * @param {Error|Object} error - L'erreur à parser
- * @param {string} context - Le contexte où l'erreur s'est produite (pour les logs)
- * @returns {Object} - Erreur normalisée
+ * @param error - L'erreur à parser
+ * @param context - Le contexte où l'erreur s'est produite (pour les logs)
+ * @returns Erreur normalisée
  */
-export const parseApiError = (error, context = 'API') => {
+export const parseApiError = (error: unknown, context: string = 'API'): AppError => {
   console.log(`🔍 [${context}] Parsing error:`, error);
 
   // Structure de base de l'erreur normalisée
-  const parsedError = {
-    type: ERROR_TYPES.UNKNOWN,
+  const parsedError: AppError = {
+    type: ErrorType.UNKNOWN,
     message: 'Une erreur inattendue s\'est produite',
     details: null,
-    statusCode: null,
+    statusCode: undefined,
     originalError: error
   };
 
   try {
     // 🌐 Erreur réseau (pas de réponse serveur)
-    if (error.message && (
+    if (error instanceof Error && (
       error.message.includes('Network request failed') ||
       error.message.includes('fetch') ||
-      error.code === 'NETWORK_ERROR' ||
-      !error.response
+      ('code' in error && error.code === 'NETWORK_ERROR') ||
+      !('response' in error)
     )) {
-      parsedError.type = ERROR_TYPES.NETWORK;
+      parsedError.type = ErrorType.NETWORK;
       parsedError.message = 'Problème de connexion réseau. Vérifiez votre connexion internet.';
       return parsedError;
     }
 
-    // 📡 Erreur avec réponse du serveur
-    const response = error.response;
-    const data = response?.data || error.details || error;
+    // 📡 Erreur avec réponse du serveur (axios error)
+    const axiosError = error as AxiosError;
+    const response = axiosError.response;
+    const data = response?.data;
     
     if (response) {
       parsedError.statusCode = response.status;
@@ -60,7 +111,7 @@ export const parseApiError = (error, context = 'API') => {
       
       // Format 422 - Erreurs de validation (tableau d'objets)
       if (Array.isArray(data.detail)) {
-        parsedError.type = ERROR_TYPES.VALIDATION;
+        parsedError.type = ErrorType.VALIDATION;
         
         // Extrait le premier message d'erreur ou combine plusieurs
         if (data.detail.length > 0) {
@@ -88,36 +139,36 @@ export const parseApiError = (error, context = 'API') => {
       } 
       // Format 400 - Erreurs métier (string)
       else if (typeof data.detail === 'string') {
-        parsedError.type = ERROR_TYPES.SERVER;
+        parsedError.type = ErrorType.SERVER;
         parsedError.message = data.detail;
       }
     } 
     // Format alternatif avec 'message'
     else if (data && data.message) {
-      parsedError.type = ERROR_TYPES.SERVER;
+      parsedError.type = ErrorType.SERVER;
       parsedError.message = data.message;
     }
     // Erreur avec status code mais sans format standard
     else if (response?.status) {
       switch (response.status) {
         case 401:
-          parsedError.type = ERROR_TYPES.AUTHENTICATION;
+          parsedError.type = ErrorType.AUTHENTICATION;
           parsedError.message = 'Identifiants incorrects ou session expirée';
           break;
         case 403:
-          parsedError.type = ERROR_TYPES.AUTHENTICATION;
+          parsedError.type = ErrorType.AUTHENTICATION;
           parsedError.message = 'Accès non autorisé';
           break;
         case 404:
-          parsedError.type = ERROR_TYPES.SERVER;
+          parsedError.type = ErrorType.SERVER;
           parsedError.message = 'Ressource non trouvée';
           break;
         case 500:
-          parsedError.type = ERROR_TYPES.SERVER;
+          parsedError.type = ErrorType.SERVER;
           parsedError.message = 'Erreur interne du serveur';
           break;
         default:
-          parsedError.type = ERROR_TYPES.SERVER;
+          parsedError.type = ErrorType.SERVER;
           parsedError.message = `Erreur HTTP ${response.status}`;
       }
     }
@@ -132,10 +183,10 @@ export const parseApiError = (error, context = 'API') => {
 
 /**
  * 📱 Affiche une notification toast selon le type d'erreur
- * @param {Object} parsedError - Erreur parsée
- * @param {Object} options - Options d'affichage
+ * @param parsedError - Erreur parsée
+ * @param options - Options d'affichage
  */
-export const showErrorToast = (parsedError, options = {}) => {
+export const showErrorToast = (parsedError: AppError, options: ToastOptions = {}): void => {
   const {
     title = 'Erreur',
     duration = 4000,
@@ -143,35 +194,40 @@ export const showErrorToast = (parsedError, options = {}) => {
   } = options;
 
   // Couleurs selon le type d'erreur
-  const toastConfig = {
-    [ERROR_TYPES.NETWORK]: {
+  const toastConfig: Record<ErrorType, ToastConfig> = {
+    [ErrorType.NETWORK]: {
       type: 'error',
       text1: '🌐 Problème de connexion',
       backgroundColor: '#FF6B6B',
     },
-    [ERROR_TYPES.VALIDATION]: {
+    [ErrorType.VALIDATION]: {
       type: 'error',
       text1: '⚠️ Données invalides',
       backgroundColor: '#FF8E53',
     },
-    [ERROR_TYPES.AUTHENTICATION]: {
+    [ErrorType.AUTHENTICATION]: {
       type: 'error',
       text1: '🔐 Authentification',
       backgroundColor: '#FF6B6B',
     },
-    [ERROR_TYPES.SERVER]: {
+    [ErrorType.AUTHORIZATION]: {
+      type: 'error',
+      text1: '🚫 Autorisation',
+      backgroundColor: '#FF6B6B',
+    },
+    [ErrorType.SERVER]: {
       type: 'error',
       text1: title,
       backgroundColor: '#FF6B6B',
     },
-    [ERROR_TYPES.UNKNOWN]: {
+    [ErrorType.UNKNOWN]: {
       type: 'error',
       text1: '❌ Erreur inconnue',
       backgroundColor: '#FF6B6B',
     }
   };
 
-  const config = toastConfig[parsedError.type] || toastConfig[ERROR_TYPES.UNKNOWN];
+  const config = toastConfig[parsedError.type] || toastConfig[ErrorType.UNKNOWN];
 
   Toast.show({
     type: config.type,
@@ -186,10 +242,10 @@ export const showErrorToast = (parsedError, options = {}) => {
 
 /**
  * 📝 Log l'erreur pour le développement
- * @param {Object} parsedError - Erreur parsée
- * @param {string} context - Contexte de l'erreur
+ * @param parsedError - Erreur parsée
+ * @param context - Contexte de l'erreur
  */
-export const logError = (parsedError, context = 'APP') => {
+export const logError = (parsedError: AppError, context: string = 'APP'): void => {
   const logLevel = __DEV__ ? 'error' : 'warn';
   
   console[logLevel](`🔥 [${context}] Erreur capturée:`, {
@@ -210,11 +266,15 @@ export const logError = (parsedError, context = 'APP') => {
 /**
  * 🎯 Fonction principale pour gérer une erreur complètement
  * Parse, logue et affiche l'erreur
- * @param {Error|Object} error - L'erreur originale
- * @param {string} context - Le contexte
- * @param {Object} toastOptions - Options pour le toast
+ * @param error - L'erreur originale
+ * @param context - Le contexte
+ * @param toastOptions - Options pour le toast
  */
-export const handleError = (error, context = 'APP', toastOptions = {}) => {
+export const handleError = (
+  error: unknown, 
+  context: string = 'APP', 
+  toastOptions: ToastOptions = {}
+): AppError => {
   const parsedError = parseApiError(error, context);
   logError(parsedError, context);
   showErrorToast(parsedError, toastOptions);
@@ -223,10 +283,10 @@ export const handleError = (error, context = 'APP', toastOptions = {}) => {
 
 /**
  * 🎉 Affiche une notification de succès
- * @param {string} message - Message de succès
- * @param {Object} options - Options d'affichage
+ * @param message - Message de succès
+ * @param options - Options d'affichage
  */
-export const showSuccessToast = (message, options = {}) => {
+export const showSuccessToast = (message: string, options: ToastOptions = {}): void => {
   const {
     title = 'Succès',
     duration = 3000,
@@ -246,10 +306,10 @@ export const showSuccessToast = (message, options = {}) => {
 
 /**
  * 💡 Affiche une notification d'information
- * @param {string} message - Message d'information
- * @param {Object} options - Options d'affichage
+ * @param message - Message d'information
+ * @param options - Options d'affichage
  */
-export const showInfoToast = (message, options = {}) => {
+export const showInfoToast = (message: string, options: ToastOptions = {}): void => {
   const {
     title = 'Information',
     duration = 3000,
@@ -258,6 +318,29 @@ export const showInfoToast = (message, options = {}) => {
 
   Toast.show({
     type: 'info',
+    text1: title,
+    text2: message,
+    visibilityTime: duration,
+    position: position,
+    topOffset: 60,
+    bottomOffset: 40,
+  });
+};
+
+/**
+ * ⚠️ Affiche une notification d'avertissement
+ * @param message - Message d'avertissement
+ * @param options - Options d'affichage
+ */
+export const showWarningToast = (message: string, options: ToastOptions = {}): void => {
+  const {
+    title = 'Avertissement',
+    duration = 3000,
+    position = 'top'
+  } = options;
+
+  Toast.show({
+    type: 'warning',
     text1: title,
     text2: message,
     visibilityTime: duration,

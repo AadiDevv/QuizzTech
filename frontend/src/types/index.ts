@@ -66,6 +66,21 @@ export interface ApiError {
     field?: string;
     originalError?: any;
   }
+
+  // 🍞 Types pour les notifications toast
+  export interface ToastOptions {
+    title?: string;
+    duration?: number;
+    position?: 'top' | 'bottom';
+  }
+
+  // 🌐 Types pour les requêtes API
+  export interface ApiRequestOptions {
+    showErrorToast?: boolean;
+    errorContext?: string;
+    toastOptions?: ToastOptions;
+    config?: any; // AxiosRequestConfig
+  }
   // Types quiz (basés sur tes endpoints)
   export interface Quiz {
     id: number;

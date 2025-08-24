@@ -5,8 +5,8 @@ import {
   showInfoToast,
   handleError,
   parseApiError,
-  ERROR_TYPES 
 } from './ErrorUtils';
+import { ErrorType } from '../types';
 
 /**
  * 🧪 Utilitaires pour tester le système de gestion d'erreurs
@@ -14,9 +14,48 @@ import {
  */
 
 /**
+ * Interface pour simuler une erreur de validation FastAPI
+ */
+interface MockValidationError {
+  response: {
+    status: number;
+    data: {
+      detail: Array<{
+        type: string;
+        loc: string[];
+        msg: string;
+        ctx?: {
+          reason?: string;
+        };
+      }>;
+    };
+  };
+}
+
+/**
+ * Interface pour simuler une erreur métier
+ */
+interface MockBusinessError {
+  response: {
+    status: number;
+    data: {
+      detail: string;
+    };
+  };
+}
+
+/**
+ * Interface pour simuler une erreur réseau
+ */
+interface MockNetworkError {
+  message: string;
+  code: string;
+}
+
+/**
  * 🎯 Teste tous les types de toasts
  */
-export const testAllToasts = () => {
+export const testAllToasts = (): void => {
   if (!__DEV__) {
     console.warn('testAllToasts: Disponible uniquement en développement');
     return;
@@ -41,7 +80,7 @@ export const testAllToasts = () => {
   // Toast d'erreur de validation après 2s
   setTimeout(() => {
     showErrorToast({
-      type: ERROR_TYPES.VALIDATION,
+      type: ErrorType.VALIDATION,
       message: 'Les données saisies ne sont pas valides'
     }, {
       title: '⚠️ Erreur de validation',
@@ -52,7 +91,7 @@ export const testAllToasts = () => {
   // Toast d'erreur réseau après 3s
   setTimeout(() => {
     showErrorToast({
-      type: ERROR_TYPES.NETWORK,
+      type: ErrorType.NETWORK,
       message: 'Impossible de contacter le serveur'
     }, {
       title: '🌐 Problème réseau',
@@ -63,7 +102,7 @@ export const testAllToasts = () => {
   // Toast d'erreur serveur après 4s
   setTimeout(() => {
     showErrorToast({
-      type: ERROR_TYPES.SERVER,
+      type: ErrorType.SERVER,
       message: 'Le serveur a rencontré une erreur interne'
     }, {
       title: '🔥 Erreur serveur',
@@ -75,7 +114,7 @@ export const testAllToasts = () => {
 /**
  * 🎭 Simule différents types d'erreurs API
  */
-export const testApiErrors = () => {
+export const testApiErrors = (): void => {
   if (!__DEV__) {
     console.warn('testApiErrors: Disponible uniquement en développement');
     return;
@@ -84,7 +123,7 @@ export const testApiErrors = () => {
   console.log('🧪 Test des erreurs API...');
 
   // Simule une erreur 422 (validation)
-  const mockValidationError = {
+  const mockValidationError: MockValidationError = {
     response: {
       status: 422,
       data: {
@@ -103,7 +142,7 @@ export const testApiErrors = () => {
   };
 
   // Simule une erreur 400 (métier)
-  const mockBusinessError = {
+  const mockBusinessError: MockBusinessError = {
     response: {
       status: 400,
       data: {
@@ -113,7 +152,7 @@ export const testApiErrors = () => {
   };
 
   // Simule une erreur réseau
-  const mockNetworkError = {
+  const mockNetworkError: MockNetworkError = {
     message: "Network request failed",
     code: "NETWORK_ERROR"
   };
@@ -141,7 +180,7 @@ export const testApiErrors = () => {
  * 🔧 Teste les méthodes API avec gestion d'erreurs
  * (requêtes vers des endpoints inexistants pour déclencher des erreurs)
  */
-export const testApiClient = async () => {
+export const testApiClient = async (): Promise<void> => {
   if (!__DEV__) {
     console.warn('testApiClient: Disponible uniquement en développement');
     return;
@@ -153,7 +192,7 @@ export const testApiClient = async () => {
     // Test GET vers endpoint inexistant
     await api.get('/test-nonexistent-endpoint');
   } catch (error) {
-    console.log('✅ Erreur GET capturée:', error.message);
+    console.log('✅ Erreur GET capturée:', (error as Error).message);
   }
 
   try {
@@ -163,7 +202,7 @@ export const testApiClient = async () => {
       password: '123' 
     });
   } catch (error) {
-    console.log('✅ Erreur POST capturée:', error.message);
+    console.log('✅ Erreur POST capturée:', (error as Error).message);
   }
 
   try {
@@ -174,14 +213,14 @@ export const testApiClient = async () => {
       password: '123' // Trop court
     });
   } catch (error) {
-    console.log('✅ Erreur validation capturée:', error.message);
+    console.log('✅ Erreur validation capturée:', (error as Error).message);
   }
 };
 
 /**
  * 📊 Affiche les statistiques du client API
  */
-export const showApiStats = () => {
+export const showApiStats = (): void => {
   if (!__DEV__) return;
 
   const stats = api.getApiStats();
@@ -199,7 +238,7 @@ export const showApiStats = () => {
 /**
  * 🎮 Menu de test complet (à utiliser dans un composant de dev)
  */
-export const runAllTests = () => {
+export const runAllTests = (): void => {
   if (!__DEV__) {
     console.warn('Tests disponibles uniquement en développement');
     return;
@@ -224,7 +263,7 @@ export const runAllTests = () => {
 /**
  * 🧹 Nettoie tous les toasts (utile pendant les tests)
  */
-export const clearAllToasts = () => {
+export const clearAllToasts = (): void => {
   // react-native-toast-message n'a pas de méthode clear globale
   // mais on peut informer l'utilisateur
   showInfoToast('Aucun toast actif à nettoyer', {
@@ -234,7 +273,7 @@ export const clearAllToasts = () => {
 };
 
 // Export par défaut pour faciliter les imports
-export default {
+const testErrorSystem = {
   testAllToasts,
   testApiErrors,
   testApiClient,
@@ -242,3 +281,5 @@ export default {
   runAllTests,
   clearAllToasts
 };
+
+export default testErrorSystem;

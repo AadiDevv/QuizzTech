@@ -1,4 +1,5 @@
 import { api } from './apiClient';
+import { LoginRequest, RegisterRequest, AuthResponse, User } from '../types';
 
 /**
  * 🔐 Service d'authentification utilisant le nouveau système de gestion d'erreurs
@@ -8,11 +9,11 @@ import { api } from './apiClient';
 class NewAuthService {
   /**
    * 🔑 Connexion utilisateur
-   * @param {string} email - Email de l'utilisateur
-   * @param {string} password - Mot de passe
-   * @returns {Promise<Object>} - Données utilisateur et token
+   * @param email - Email de l'utilisateur
+   * @param password - Mot de passe
+   * @returns Données utilisateur et token
    */
-  async login(email, password) {
+  async login(email: string, password: string): Promise<AuthResponse> {
     try {
       // Le client API gère automatiquement les erreurs et affiche les toasts
       const response = await api.login(email, password);
@@ -26,14 +27,10 @@ class NewAuthService {
 
   /**
    * 📝 Inscription utilisateur
-   * @param {Object} userData - Données d'inscription
-   * @param {string} userData.username - Nom d'utilisateur
-   * @param {string} userData.email - Email
-   * @param {string} userData.password - Mot de passe
-   * @param {string} userData.confirmPassword - Confirmation du mot de passe
-   * @returns {Promise<Object>} - Données utilisateur
+   * @param userData - Données d'inscription
+   * @returns Données utilisateur
    */
-  async register(userData) {
+  async register(userData: RegisterRequest): Promise<AuthResponse> {
     try {
       // Le client API gère automatiquement les erreurs et affiche les toasts
       const response = await api.register(userData);
@@ -47,7 +44,7 @@ class NewAuthService {
   /**
    * 🚪 Déconnexion
    */
-  async logout() {
+  async logout(): Promise<void> {
     try {
       await api.logout();
     } catch (error) {
@@ -58,9 +55,9 @@ class NewAuthService {
 
   /**
    * 👤 Récupérer le profil utilisateur
-   * @returns {Promise<Object>} - Données du profil
+   * @returns Données du profil
    */
-  async getProfile() {
+  async getProfile(): Promise<User> {
     try {
       return await api.getProfile();
     } catch (error) {
@@ -70,10 +67,10 @@ class NewAuthService {
 
   /**
    * 🔄 Mettre à jour le profil
-   * @param {Object} userData - Nouvelles données utilisateur
-   * @returns {Promise<Object>} - Profil mis à jour
+   * @param userData - Nouvelles données utilisateur
+   * @returns Profil mis à jour
    */
-  async updateProfile(userData) {
+  async updateProfile(userData: Partial<User>): Promise<User> {
     try {
       return await api.updateProfile(userData);
     } catch (error) {
@@ -83,9 +80,9 @@ class NewAuthService {
 
   /**
    * 🔍 Vérifier si l'utilisateur est connecté
-   * @returns {Promise<boolean>} - True si connecté
+   * @returns True si connecté
    */
-  async isAuthenticated() {
+  async isAuthenticated(): Promise<boolean> {
     return await api.isAuthenticated();
   }
 }
