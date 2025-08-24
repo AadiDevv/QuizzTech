@@ -61,9 +61,6 @@ function AuthenticatedTabs() {
             case 'Profil':
               iconName = 'person';
               break;
-            case 'Quiz':
-              iconName = 'help-circle-outline';
-              break;
           }
 
           return <Ionicons name={iconName} size={size} color={color} />;
@@ -82,7 +79,6 @@ function AuthenticatedTabs() {
       })}
     >
       <Tab.Screen name="Home" component={HomeStack} />
-      <Tab.Screen name="Quiz" component={QuizScreen} />
       <Tab.Screen name="Classement" component={ClassementScreen} />
       <Tab.Screen name="Profil" component={ProfilScreen} />
     </Tab.Navigator>
