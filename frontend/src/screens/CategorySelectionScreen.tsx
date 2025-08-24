@@ -154,23 +154,28 @@ export default function CategorySelectionScreen({ navigation, route }: CategoryS
           </Text>
           
           <View style={styles.difficultyRow}>
-            {difficulties.map((difficulty) => (
-              <TouchableOpacity
-                key={difficulty.id}
-                style={[
-                  styles.difficultyChip,
-                  selectedDifficulty === difficulty.name && styles.difficultyChipSelected
-                ]}
-                onPress={() => setSelectedDifficulty(difficulty.name)}
-              >
-                <Text style={[
-                  styles.difficultyText,
-                  selectedDifficulty === difficulty.name && styles.difficultyTextSelected
-                ]}>
-                  {difficulty.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            {difficulties
+              .sort((a, b) => {
+                const order = { 'easy': 1, 'medium': 2, 'hard': 3 };
+                return order[a.name.toLowerCase()] - order[b.name.toLowerCase()];
+              })
+              .map((difficulty) => (
+                <TouchableOpacity
+                  key={difficulty.id}
+                  style={[
+                    styles.difficultyChip,
+                    selectedDifficulty === difficulty.name && styles.difficultyChipSelected
+                  ]}
+                  onPress={() => setSelectedDifficulty(difficulty.name)}
+                >
+                  <Text style={[
+                    styles.difficultyText,
+                    selectedDifficulty === difficulty.name && styles.difficultyTextSelected
+                  ]}>
+                    {difficulty.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
           </View>
           
           <TouchableOpacity
@@ -272,12 +277,14 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     marginTop: theme.spacing.xl,
     marginBottom: theme.spacing.md,
+    textAlign: 'center',
   },
   difficultyRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: theme.spacing.sm,
     marginBottom: theme.spacing.xl,
+    justifyContent : 'center',
   },
   difficultyChip: {
     paddingHorizontal: theme.spacing.lg,
