@@ -1,7 +1,9 @@
 // src/screens/QuizScreen.tsx
-import React, { useState, useEffect, useMemo } from 'react';
-import { ScrollView, Text, View, TouchableOpacity, Button } from 'react-native';
+import React, { useState, useEffect, useMemo, useContext } from 'react';
+import { ScrollView, Text, View, TouchableOpacity, Button, StyleSheet } from 'react-native';
 import { getQuiz, submitAnswer, submitQuizResults, QuizResponse, QuizFinalResult } from '../services/quiz'; // modif Hamid: Ajout submitQuizResults et QuizFinalResult
+import { AuthContext } from "../context/AuthContext";
+import { Ionicons } from '@expo/vector-icons';
 
 function normalizeCorrectAnswer(v: string | null | undefined): "A"|"B"|"C"|"D"|"E"|"F"|null {
   const m = (v || "").match(/answer_([a-f])/i);
@@ -16,7 +18,8 @@ function keyToLetter(key: string): "A"|"B"|"C"|"D"|"E"|"F" {
   return map[key] || "A";
 }
 
-export default function QuizScreen({ route }: any) {
+export default function QuizScreen({ route, navigation }: any) {
+  const { token } = useContext(AuthContext);
   const [category, setCategory] = useState("Linux");
   const [difficulty, setDifficulty] = useState("Easy");
   const [loading, setLoading] = useState(false);
@@ -133,7 +136,25 @@ useEffect(() => { load(); }, [category, difficulty]);
     }
   }
 
+const handleQuitDirect = () => {
+  console.log('Bouton quitter : sortie immédiate');
 
+  // Si on a déjà commencé et qu'il y a des réponses, tenter de sauvegarder
+  if (startTime && questionIndex > 0) {
+    // on appelle finishQuiz puis on navigue quand c'est terminé (ou en cas d'erreur on navigue quand même)
+    finishQuiz()
+      .catch((e) => {
+        console.log('Erreur lors de finishQuiz avant la navigation :', e);
+      })
+      .finally(() => {
+        // Remplacez 'Home' par le nom exact de votre route d'accueil si nécessaire
+         navigation.navigate('Home');
+      });
+  } else {
+    // pas de données à sauvegarder, on retourne directement
+     navigation.navigate('Home');
+  }
+};
 
   function handleNext() {
     console.log('🔍 handleNext() appelée'); // modif Hamid: Debug log
@@ -162,6 +183,9 @@ useEffect(() => { load(); }, [category, difficulty]);
   
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }}>
+      <TouchableOpacity style={styles.closeButton} onPress={handleQuitDirect}>
+        <Ionicons name="close" size={28} color="#555" />
+      </TouchableOpacity>
       {loading ? (
         <Text>Chargement du quiz...</Text>
       ) : error ? (
@@ -243,3 +267,20 @@ useEffect(() => { load(); }, [category, difficulty]);
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    padding: 16,
+    position: 'relative',
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    zIndex: 10,
+    padding: 8,
+  },
+  content: {
+    marginTop: 10,
+  },
+});
