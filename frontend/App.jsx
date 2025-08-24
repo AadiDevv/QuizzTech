@@ -4,6 +4,8 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
+import Toast from 'react-native-toast-message';
+import toastConfig from './src/config/toastConfig';
 import { theme } from './src/styles/theme';
 
 import HomeScreen from './src/screens/HomeScreen.tsx';
@@ -136,6 +138,8 @@ export default function App() {
     <AuthProvider>
       <NavigationContainer>
         <AppNavigator />
+        {/* 🍞 Toast Provider avec configuration personnalisée */}
+        <Toast config={toastConfig} />
       </NavigationContainer>
     </AuthProvider>
   );

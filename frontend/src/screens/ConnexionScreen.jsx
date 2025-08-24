@@ -7,7 +7,7 @@ import {
   Alert,
   ScrollView,
 } from 'react-native';
-import {authService} from '../services/authService';
+import {newAuthService} from '../services/newAuthService';
 import {AuthContext} from '../context/AuthContext';
 import {styles} from '../styles/styles';
 
@@ -18,41 +18,21 @@ const ConnexionScreen = ({navigation}) => {
   
   const {login} = useContext(AuthContext);
 
+  /**
+   * 🔐 Connexion - utilise le nouveau système de gestion d'erreurs automatique
+   */
   const handleConnexion = async () => {
-    if (!email.trim() || !password.trim()) {
-      Alert.alert('Erreur', 'Veuillez remplir tous les champs');
-      return;
-    }
-
-    if (!email.includes('@')) {
-      Alert.alert('Erreur', 'Veuillez entrer un email valide');
-      return;
-    }
-
     setLoading(true);
 
     try {
-      const response = await authService.login(email.trim(), password);
-      
-      // 🔥 CORRECTION : utilise access_token au lieu de token
+      // Le newAuthService gère automatiquement les erreurs et affiche les toasts
+      const response = await newAuthService.login(email, password);
       await login(response.user, response.access_token);
       
-      console.log('Connexion réussie:', response);
-      // La navigation automatique se fait maintenant !
-      
     } catch (error) {
-      let errorMessage = 'Une erreur est survenue';
-      
-      if (error.statusCode === 401) {
-        errorMessage = 'Email ou mot de passe incorrect';
-      } else if (error.statusCode === 0) {
-        errorMessage = 'Problème de connexion. Vérifiez votre réseau.';
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
-
-      Alert.alert('Erreur de connexion', errorMessage);
-      console.error('Erreur de connexion:', error);
+      // L'erreur a déjà été affichée automatiquement via toast
+      // Pas besoin de gestion manuelle ici
+      console.log('Connexion échouée:', error.message);
     } finally {
       setLoading(false);
     }

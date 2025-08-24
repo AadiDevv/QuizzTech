@@ -1,5 +1,5 @@
-import { LoginRequest, RegisterRequest, AuthResponse, ApiError } from '../types';
-import { API_CONFIG, buildApiUrl } from '../config/api';
+import { LoginRequest, RegisterRequest, AuthResponse } from '../types';
+import { buildApiUrl } from '../config/api';
 
 export class ApiException extends Error {
   public statusCode: number;
@@ -19,6 +19,8 @@ class AuthService {
     options: RequestInit = {}
   ): Promise<T> {
     try {
+      console.log(`🌐 API Request: ${buildApiUrl(endpoint)}`);
+      
       const response = await fetch(buildApiUrl(endpoint), {
         headers: {
           'Content-Type': 'application/json',
@@ -27,59 +29,73 @@ class AuthService {
         ...options,
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        // Gestion des erreurs de validation FastAPI
-        if (response.status === 422 && data.detail) {
-          throw new ApiException(
-            'Données invalides',
-            response.status,
-            data.detail
-          );
-        }
-        
+      let data;
+      try {
+        data = await response.json();
+      } catch (parseError) {
+        // Si la réponse n'est pas du JSON
         throw new ApiException(
-          data.detail || data.message || 'Erreur serveur',
+          'Réponse serveur invalide',
           response.status,
-          data
+          { parseError: parseError.message }
         );
       }
 
+      if (!response.ok) {
+        console.error(`❌ API Error ${response.status}:`, data);
+        
+        // 🎯 Extraction intelligente du message selon le format backend
+        let errorMessage = `Erreur HTTP ${response.status}`;
+        
+        if (data.detail) {
+          if (Array.isArray(data.detail)) {
+            // 422 - Erreurs de validation (array)
+            errorMessage = data.detail[0]?.msg || 'Erreur de validation';
+          } else if (typeof data.detail === 'string') {
+            // 400 - Erreurs métier (string)
+            errorMessage = data.detail;
+          }
+        } else if (data.message) {
+          errorMessage = data.message;
+        }
+        
+        throw new ApiException(errorMessage, response.status, data);
+      }
+
+      console.log(`✅ API Success:`, data);
       return data;
+      
     } catch (error) {
+      // Si c'est déjà une ApiException, on la relance
       if (error instanceof ApiException) {
         throw error;
       }
       
-      // Erreurs réseau/connexion
+      // Erreurs de réseau (fetch failed, timeout, etc.)
+      console.error('🌐 Network Error:', error);
       throw new ApiException(
-        'Impossible de contacter le serveur',
+        'Problème de connexion réseau',
         0,
-        error
+        { originalError: error.message, type: 'NETWORK_ERROR' }
       );
     }
   }
 
- // Dans authService.ts
- async login(email: string, password: string) {
-    console.log('🔍 LOGIN - Email:', email);
-    console.log('🔍 LOGIN - Password:', password);
-    console.log('🔍 LOGIN - Email type:', typeof email);
-    console.log('🔍 LOGIN - Password type:', typeof password);
-    
+  /**
+   * 🔐 Connexion utilisateur - le backend gère toute la logique
+   */
+  async login(email: string, password: string): Promise<AuthResponse> {
     const body = { email, password };
-    console.log('📤 LOGIN - Body complet:', JSON.stringify(body, null, 2));
     
-    // ✅ Utilise le même format que register()
-    const response = await this.makeRequest('/users/login', {
+    return this.makeRequest<AuthResponse>('/users/login', {
       method: 'POST',
       body: JSON.stringify(body),
     });
-    return response;
   }
-  
-  
+
+  /**
+   * 📝 Inscription utilisateur - le backend gère toute la logique
+   */
   async register(userData: RegisterRequest): Promise<AuthResponse> {
     return this.makeRequest<AuthResponse>('/users/register', {
       method: 'POST',

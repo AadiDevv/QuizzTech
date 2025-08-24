@@ -22,17 +22,49 @@ export interface User {
     user: User;
     access_token: string;
   }
-  // Types d'erreurs API - AJOUTE ÇA
+  // 🚨 Types d'erreurs API - SYSTÈME ROBUSTE
 export interface ApiError {
     detail: string;
     code?: string;
+    field?: string; // Champ spécifique qui cause l'erreur
   }
-  
-  export interface ValidationErrors {
-    username?: string[];
-    email?: string[];
-    password?: string[];
-    [key: string]: string[] | undefined;
+
+  // 🔍 Erreurs de validation FastAPI (format standard)
+  export interface FastAPIValidationError {
+    detail: Array<{
+      loc: string[]; // ["body", "email"] 
+      msg: string;   // "field required"
+      type: string;  // "value_error.missing"
+    }>;
+  }
+
+  // 🎯 Erreurs structurées pour le frontend
+  export interface FormErrors {
+    username?: string;
+    email?: string;
+    password?: string;
+    confirmPassword?: string;
+    general?: string;
+  }
+
+  // 📊 Types d'erreurs par catégorie
+  export enum ErrorType {
+    NETWORK = 'NETWORK',
+    VALIDATION = 'VALIDATION', 
+    AUTHENTICATION = 'AUTHENTICATION',
+    AUTHORIZATION = 'AUTHORIZATION',
+    SERVER = 'SERVER',
+    UNKNOWN = 'UNKNOWN'
+  }
+
+  // 🔧 Interface d'erreur complète
+  export interface AppError {
+    type: ErrorType;
+    message: string;
+    details?: any;
+    statusCode?: number;
+    field?: string;
+    originalError?: any;
   }
   // Types quiz (basés sur tes endpoints)
   export interface Quiz {
@@ -49,14 +81,7 @@ export interface ApiError {
     // ajoute les autres champs selon ton backend
   }
   
-  // Types pour les erreurs de validation
-  export interface ValidationErrors {
-    username?: string;
-    email?: string;
-    password?: string;
-    confirmPassword?: string;
-    general?: string;
-  }
+
   
   // Types pour les catégories et difficultés
   export interface Category {

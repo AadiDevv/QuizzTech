@@ -8,7 +8,9 @@ import {
   Alert,
   ScrollView,
 } from 'react-native';
-import {authService} from '../services/authService';
+import {newAuthService} from '../services/newAuthService';
+import {showErrorToast} from '../utils/ErrorUtils';
+import {styles} from '../styles/styles';
 
 const InscriptionScreen = ({navigation}) => {
   const [formData, setFormData] = useState({
@@ -26,39 +28,19 @@ const InscriptionScreen = ({navigation}) => {
     }));
   };
 
+  /**
+   * ✅ Validation basique - juste la confirmation de mot de passe
+   */
   const validateForm = () => {
-    const {username, email, password, confirmPassword} = formData;
-
-    if (!username.trim()) {
-      Alert.alert('Erreur', 'Le nom d\'utilisateur est requis');
-      return false;
-    }
-
-    if (!email.trim()) {
-      Alert.alert('Erreur', 'L\'email est requis');
-      return false;
-    }
-
-    if (!email.includes('@')) {
-      Alert.alert('Erreur', 'Veuillez entrer un email valide');
-      return false;
-    }
-
-    if (!password.trim()) {
-      Alert.alert('Erreur', 'Le mot de passe est requis');
-      return false;
-    }
-
-    if (password.length < 6) {
-      Alert.alert('Erreur', 'Le mot de passe doit contenir au moins 6 caractères');
-      return false;
-    }
-
+    const {password, confirmPassword} = formData;
+    
     if (password !== confirmPassword) {
-      Alert.alert('Erreur', 'Les mots de passe ne correspondent pas');
+      showErrorToast({ 
+        type: 'VALIDATION', 
+        message: 'Les mots de passe ne correspondent pas' 
+      }, { title: 'Erreur de validation' });
       return false;
     }
-
     return true;
   };
 
@@ -69,50 +51,25 @@ const InscriptionScreen = ({navigation}) => {
 
     setLoading(true);
     try {
-      const userData = {
-        username: formData.username.trim(),
-        email: formData.email.trim(),
-        password: formData.password,
-      };
-
-      const response = await authService.register(userData);
+      // Le newAuthService gère automatiquement les erreurs et affiche les toasts
+      const response = await newAuthService.register(formData);
       
-      console.log('Inscription réussie:', response);
-      
-      Alert.alert(
-        'Succès', 
-        'Compte créé avec succès !', 
-        [
-          {
-            text: 'Se connecter', 
-            onPress: () => navigation.navigate('Connexion')
-          }
-        ]
-      );
+      // Redirection automatique vers la connexion après succès
+      setTimeout(() => {
+        navigation.navigate('Connexion');
+      }, 2000); // Laisse le temps de voir le toast de succès
       
     } catch (error) {
-      console.error('Erreur inscription:', error);
-      
-      let errorMessage = 'Une erreur est survenue lors de l\'inscription';
-      
-      // Gestion des erreurs spécifiques
-      if (error.message.includes('email')) {
-        errorMessage = 'Cet email est déjà utilisé';
-      } else if (error.message.includes('username')) {
-        errorMessage = 'Ce nom d\'utilisateur est déjà pris';
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
-      
-      Alert.alert('Erreur d\'inscription', errorMessage);
+      // L'erreur a déjà été affichée automatiquement via toast
+      console.log('Inscription échouée:', error.message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Inscription</Text>
+    <ScrollView contentContainerStyle={styles.scrollContainer}>
+      <Text style={styles.titleAuth}>Inscription</Text>
 
       <TextInput
         style={styles.input}
@@ -152,7 +109,7 @@ const InscriptionScreen = ({navigation}) => {
       />
 
       <TouchableOpacity 
-        style={[styles.button, loading && styles.buttonDisabled]}
+        style={[styles.buttonAuth, loading && styles.buttonDisabled]}
         onPress={handleInscription}
         disabled={loading}
       >
@@ -171,53 +128,5 @@ const InscriptionScreen = ({navigation}) => {
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: '#f5f5f5',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 30,
-    color: '#333',
-  },
-  input: {
-    width: '100%',
-    padding: 15,
-    marginVertical: 10,
-    backgroundColor: 'white',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#ddd',
-  },
-  button: {
-    backgroundColor: '#28a745',
-    padding: 15,
-    borderRadius: 8,
-    width: '100%',
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  buttonDisabled: {
-    backgroundColor: '#ccc',
-  },
-  buttonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  linkButton: {
-    marginTop: 20,
-  },
-  linkText: {
-    color: '#28a745', // modif Hamid: Changement couleur bleu → vert pour cohérence
-    fontSize: 16,
-  },
-});
 
 export default InscriptionScreen;
