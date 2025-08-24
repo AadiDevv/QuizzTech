@@ -1,5 +1,5 @@
 // src/screens/ProfilScreen.tsx
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react'; // ✅ Ajout de useContext
 import { 
   View, 
   Text, 
@@ -13,9 +13,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../styles/theme';
 import StatisticsScreen from './StatisticsScreen';
+import { AuthContext } from '../context/AuthContext'; // ✅ Ajout de l'import AuthContext
 
 function ProfilScreen() {
   const [showStats, setShowStats] = useState(false);
+  // ✅ Récupération des données utilisateur depuis AuthContext
+  const { user } = useContext(AuthContext);
 
   if (showStats) {
     return <StatisticsScreen onBack={() => setShowStats(false)} />;
@@ -42,11 +45,17 @@ function ProfilScreen() {
         <View style={styles.profileCard}>
           <View style={styles.userSection}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarLetter}>A</Text>
+              {/* ✅ Avatar dynamique - première lettre du username */}
+              <Text style={styles.avatarLetter}>
+                {user?.username?.charAt(0).toUpperCase() || 'U'}
+              </Text>
             </View>
             <View style={styles.userInfo}>
               <Text style={styles.greeting}>Bonjour,</Text>
-              <Text style={styles.userName}>ABAKAR Oumar Abdallah</Text>
+              {/* ✅ Nom utilisateur dynamique */}
+              <Text style={styles.userName}>
+                {user?.username || 'Utilisateur'}
+              </Text>
               <Text style={styles.userTitle}>Développeuse Full Stack</Text>
             </View>
           </View>
@@ -122,12 +131,18 @@ function ProfilScreen() {
           <View style={styles.infoList}>
             <View style={styles.infoRow}>
               <Text style={styles.infoKey}>Pseudo: </Text>
-              <Text style={styles.infoValue}>Oumar</Text>
+              {/* ✅ Pseudo dynamique */}
+              <Text style={styles.infoValue}>
+                {user?.username || 'Non défini'}
+              </Text>
             </View>
 
             <View style={styles.infoRow}>
               <Text style={styles.infoKey}>Adresse mail: </Text>
-              <Text style={styles.infoValue}>oumar-abdallah.abakar@epitech.eu</Text>
+              {/* ✅ Email dynamique */}
+              <Text style={styles.infoValue}>
+                {user?.email || 'Non défini'}
+              </Text>
             </View>
 
             <View style={styles.infoRow}>
