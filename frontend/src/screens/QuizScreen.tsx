@@ -4,6 +4,8 @@ import { ScrollView, Text, View, TouchableOpacity, Button, StyleSheet } from 're
 import { getQuiz, submitAnswer, submitQuizResults, QuizResponse, QuizFinalResult } from '../services/quizService'; // modif Hamid: Ajout submitQuizResults et QuizFinalResult
 import { AuthContext } from "../context/AuthContext";
 import { Ionicons } from '@expo/vector-icons';
+import { theme } from "../styles/theme";
+import { styles } from "../styles/styles";
 
 function normalizeCorrectAnswer(v: string | null | undefined): "A"|"B"|"C"|"D"|"E"|"F"|null {
   const m = (v || "").match(/answer_([a-f])/i);
@@ -181,129 +183,143 @@ const handleQuitDirect = () => {
 
   const total = quiz?.questions.length ?? 0;
   const isLast = questionIndex === total - 1;
-  
-  return (
-    <ScrollView contentContainerStyle={{ padding: 16 }}>
-      <TouchableOpacity style={styles.closeButton} onPress={handleQuitDirect}>
-        <Ionicons name="close" size={28} color="#555" />
-      </TouchableOpacity>
-      {loading ? (
-        <Text>Chargement du quiz...</Text>
-      ) : error ? (
-        <View>
-          <Text style={{ color: "red", marginBottom: 8 }}>Erreur: {error}</Text>
-          <Button title="Réessayer" onPress={load} />
+
+return (
+  <ScrollView contentContainerStyle={styles.container}>
+    <TouchableOpacity style={styles.closeButton} onPress={handleQuitDirect}>
+      <Ionicons name="close" size={28} color="#555" />
+    </TouchableOpacity>
+
+    {loading ? (
+      <Text>Chargement du quiz...</Text>
+    ) : error ? (
+      <View>
+        <Text style={{ color: theme.colors.danger, marginBottom: 8 }}>
+          Erreur: {error}
+        </Text>
+        <TouchableOpacity style={styles.buttonAuth} onPress={load}>
+          <Text style={styles.buttonText}>Réessayer</Text>
+        </TouchableOpacity>
+      </View>
+    ) : (
+      <View>
+        <Text style={styles.title}>
+          Quiz {category} - {difficulty}
+        </Text>
+      <View style={styles.quizInfoContainer}>
+        <Text style={styles.quizInfoText}>
+          Question {questionIndex + 1}/{total}
+        </Text>
+        <Text style={styles.quizInfoScore}>
+          Score: {score}
+        </Text>
+        <View style={styles.quizInfoTimer}>
+          <Ionicons name="time-outline" size={14} color={theme.colors.primary} />
+          <Text style={styles.quizInfoTimerText}>{fmt(elapsedSec)}</Text>
         </View>
-      ) : (
-        <View>
-          <Text style={{ fontSize: 20, fontWeight: "bold", marginBottom: 12 }}>
-            Quiz {category} - {difficulty}
-          </Text>
-          <Text style={{ marginBottom: 16 }}>
-            Question {questionIndex + 1} / {total} • Score: {score} • Temps: {fmt(elapsedSec)}
-          </Text>
+      </View>
 
-          {currentQuestion ? (
-            <View>
-              <Text style={{ fontSize: 16, marginBottom: 16 }}>
-                {currentQuestion.question}
-              </Text>
+        {currentQuestion ? (
+          <View>
+            <Text style={styles.subtitle}>
+              {currentQuestion.question}
+            </Text>
 
-              {/* Choix de réponses */}
-              {Object.entries(currentQuestion.answers)
-                .filter(([key, label]) => label != null)
-                .map(([key, label]) => {
-                  const isSelected = selectedKey === key;
-                  const isSelectedAndWrong = answered && isSelected && !isCorrect;
+            {/* Choix de réponses */}
+            {Object.entries(currentQuestion.answers)
+              .filter(([key, label]) => label != null)
+              .map(([key, label]) => {
+                const isSelected = selectedKey === key;
+                const isSelectedAndWrong = answered && isSelected && !isCorrect;
 
-                  // ✅ 1) Clé correcte dans correct_answers: "answer_a_correct", "answer_b_correct", ...
-                  const correctKey = `${key}_correct` as keyof typeof currentQuestion.correct_answers;
-                  const isCorrectByQuestion =
-                    answered && currentQuestion.correct_answers?.[correctKey] === "true";
+                // ✅ 1) Clé correcte dans correct_answers: "answer_a_correct", "answer_b_correct", ...
+                const correctKey = `${key}_correct` as keyof typeof currentQuestion.correct_answers;
+                const isCorrectByQuestion =
+                  answered && currentQuestion.correct_answers?.[correctKey] === "true";
 
-                  // ✅ 2) Fallback avec la lettre renvoyée par le serveur
-                  const isCorrectByServer =
-                    answered && serverCorrectLetter === keyToLetter(key);
+                // ✅ 2) Fallback avec la lettre renvoyée par le serveur
+                const isCorrectByServer =
+                  answered && serverCorrectLetter === keyToLetter(key);
 
-                  const isCorrectAnswer = isCorrectByQuestion || isCorrectByServer;
+                const isCorrectAnswer = isCorrectByQuestion || isCorrectByServer;
 
-                  return (
-                    <TouchableOpacity
-                      key={key}
-                      style={{
-                        padding: 12,
-                        marginBottom: 8,
-                        backgroundColor: isSelected ? "#e3f2fd" : "#f5f5f5",
+                return (
+                  <TouchableOpacity
+                    key={key}
+                    style={[
+                      styles.input, // base style visuel
+                      {
+                        backgroundColor: isSelected ? "#e3f2fd" : theme.colors.background,
                         borderWidth: (isSelectedAndWrong || isCorrectAnswer) ? 2 : isSelected ? 2 : 1,
                         borderColor: isSelectedAndWrong
-                          ? "#C62828"
+                          ? theme.colors.danger
                           : isCorrectAnswer
-                            ? "#2E7D32"
+                            ? theme.colors.success
                             : isSelected
-                              ? "#1976d2"
+                              ? theme.colors.primary
                               : "#ccc",
-                        borderRadius: 6,
-                      }}
-                      onPress={() => !answered && setSelectedKey(key)}
-                      disabled={answered}
-                    >
-                      <Text>{keyToLetter(key)}. {label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                      },
+                    ]}
+                    onPress={() => !answered && setSelectedKey(key)}
+                    disabled={answered}
+                  >
+                    <Text>{keyToLetter(key)}. {label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
 
-              {/* Actions */}
-              {!answered ? (
-                <Button title={isSubmitting ? "Validation..." : "Valider"} onPress={handleValidate} disabled={!selectedKey || isSubmitting} />
-              ) : (
-                <View style={{ marginTop: 10 }}>
-                  <Text style={{ marginBottom: 6, color: isCorrect ? "#2E7D32" : "#C62828", fontWeight: "600" }}>
-                    {isCorrect ? "✅ Bonne réponse !" 
-                      : `❌ Mauvaise réponse.${serverCorrectLetter ? ` (Bonne : ${serverCorrectLetter})` : ""}`}
+            {/* Actions */}
+            {!answered ? (
+              <TouchableOpacity
+                style={[styles.buttonAuth, (!selectedKey || isSubmitting) && styles.buttonDisabled]}
+                onPress={handleValidate}
+                disabled={!selectedKey || isSubmitting}
+              >
+                <Text style={styles.buttonText}>
+                  {isSubmitting ? "Validation..." : "Valider"}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={{ marginTop: 10 }}>
+                <Text
+                  style={{
+                    marginBottom: 6,
+                    color: isCorrect ? theme.colors.success : theme.colors.danger,
+                    fontWeight: "600",
+                  }}
+                >
+                  {isCorrect
+                    ? "✅ Bonne réponse !"
+                    : `❌ Mauvaise réponse.${serverCorrectLetter ? ` (Bonne : ${serverCorrectLetter})` : ""}`}
+                </Text>
+                <Text>{currentQuestion.explanation}</Text>
+                {serverFeedback ? <Text style={{ marginBottom: 6 }}>{serverFeedback}</Text> : null}
+                <TouchableOpacity style={styles.buttonAuth} onPress={handleNext}>
+                  <Text style={styles.buttonText}>
+                    {isLast ? "Terminer le quiz" : "Question suivante"}
                   </Text>
-                  <Text>
-                    {currentQuestion.explanation}
-                  </Text>
-                  {serverFeedback ? <Text style={{ marginBottom: 6 }}>{serverFeedback}</Text> : null}
-                  <Button title={isLast ? "Terminer le quiz" : "Question suivante"} onPress={handleNext} />
-                </View>
-              )}
+                </TouchableOpacity>
+              </View>
+            )}
 
-              {/* Fin du quiz */}
-              {isLast && answered && (
-                <View style={{ marginTop: 12 }}>
-                  <Text style={{ fontSize: 16 }}>
-                    Quiz terminé ! Score: {score}/{total}
-                    {/* modif Hamid: NOUVEAU - Affichage du statut de sauvegarde */}
-                    {isQuizFinished ? " ✅ Sauvegardé" : ""}
-                  </Text>
-                  <View style={{ height: 8 }} />
-                  <Button title="Nouveau quiz" onPress={load} />
-                </View>
-              )}
-            </View>
-          ) : (
-            <Text>Pas de question.</Text>
-          )}
-        </View>
-      )}
-    </ScrollView>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    padding: 16,
-    position: 'relative',
-  },
-  closeButton: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    zIndex: 10,
-    padding: 8,
-  },
-  content: {
-    marginTop: 10,
-  },
-});
+            {/* Fin du quiz */}
+            {isLast && answered && (
+              <View style={{ marginTop: 12 }}>
+                <Text style={styles.subtitle}>
+                  Quiz terminé ! Score: {score}/{total}
+                  {isQuizFinished ? " ✅ Sauvegardé" : ""}
+                </Text>
+                <TouchableOpacity style={styles.buttonAuth} onPress={load}>
+                  <Text style={styles.buttonText}>Nouveau quiz</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        ) : (
+          <Text>Pas de question.</Text>
+        )}
+      </View>
+    )}
+  </ScrollView>
+)
+};

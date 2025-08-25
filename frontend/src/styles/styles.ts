@@ -97,5 +97,46 @@ export const styles = StyleSheet.create({
     backgroundColor: '#cccccc',
   },
 
+  closeButton: { 
+    position: 'absolute', 
+    top: 10, 
+    right: 10, 
+    zIndex: 10, 
+    padding: 8, },
+
+  quizInfoContainer: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  marginBottom: 16,
+  paddingHorizontal: 8,
+},
+
+quizInfoText: {
+  fontSize: 14,
+  color: theme.colors.text,
+},
+
+quizInfoScore: {
+  fontSize: 14,
+  fontWeight: 'bold',
+  color: theme.colors.success, // vert pour le score
+},
+
+quizInfoTimer: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  backgroundColor: '#e3f2fd',
+  paddingHorizontal: 8,
+  paddingVertical: 4,
+  borderRadius: theme.borderRadius.md,
+},
+
+quizInfoTimerText: {
+  fontSize: 14,
+  marginLeft: 4,
+  color: theme.colors.primary,
+  fontWeight: '600',
+},
 
 });
