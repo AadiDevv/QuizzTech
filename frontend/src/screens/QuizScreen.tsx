@@ -1,7 +1,7 @@
 // src/screens/QuizScreen.tsx
 import React, { useState, useEffect, useMemo, useContext } from 'react';
 import { ScrollView, Text, View, TouchableOpacity, Button, StyleSheet } from 'react-native';
-import { getQuiz, submitAnswer, submitQuizResults, QuizResponse, QuizFinalResult } from '../services/quiz'; // modif Hamid: Ajout submitQuizResults et QuizFinalResult
+import { getQuiz, submitAnswer, submitQuizResults, QuizResponse, QuizFinalResult } from '../services/quizService'; // modif Hamid: Ajout submitQuizResults et QuizFinalResult
 import { AuthContext } from "../context/AuthContext";
 import { Ionicons } from '@expo/vector-icons';
 
@@ -20,8 +20,9 @@ function keyToLetter(key: string): "A"|"B"|"C"|"D"|"E"|"F" {
 
 export default function QuizScreen({ route, navigation }: any) {
   const { token } = useContext(AuthContext);
-  const [category, setCategory] = useState("Linux");
-  const [difficulty, setDifficulty] = useState("Easy");
+  const { category: routeCategory, difficulty: routeDifficulty } = route.params || {};
+  const [category, setCategory] = useState(routeCategory);
+  const [difficulty, setDifficulty] = useState(routeDifficulty);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [quiz, setQuiz] = useState<QuizResponse | null>(null);
@@ -74,7 +75,7 @@ const fmt = (s: number) =>
       setLoading(false);
     }
   }
-  /* update category/difficulty if selected frome HomePage */
+  /* update category/difficulty if selected from HomePage */
   useEffect(() => {
   const p = route?.params || {};
   if (p.category) setCategory(p.category);
@@ -210,9 +211,22 @@ const handleQuitDirect = () => {
 
               {/* Choix de réponses */}
               {Object.entries(currentQuestion.answers)
-                .filter(([key, label]) => label !== null)
+                .filter(([key, label]) => label != null)
                 .map(([key, label]) => {
                   const isSelected = selectedKey === key;
+                  const isSelectedAndWrong = answered && isSelected && !isCorrect;
+
+                  // ✅ 1) Clé correcte dans correct_answers: "answer_a_correct", "answer_b_correct", ...
+                  const correctKey = `${key}_correct` as keyof typeof currentQuestion.correct_answers;
+                  const isCorrectByQuestion =
+                    answered && currentQuestion.correct_answers?.[correctKey] === "true";
+
+                  // ✅ 2) Fallback avec la lettre renvoyée par le serveur
+                  const isCorrectByServer =
+                    answered && serverCorrectLetter === keyToLetter(key);
+
+                  const isCorrectAnswer = isCorrectByQuestion || isCorrectByServer;
+
                   return (
                     <TouchableOpacity
                       key={key}
@@ -220,8 +234,14 @@ const handleQuitDirect = () => {
                         padding: 12,
                         marginBottom: 8,
                         backgroundColor: isSelected ? "#e3f2fd" : "#f5f5f5",
-                        borderWidth: isSelected ? 2 : 1,
-                        borderColor: isSelected ? "#1976d2" : "#ccc",
+                        borderWidth: (isSelectedAndWrong || isCorrectAnswer) ? 2 : isSelected ? 2 : 1,
+                        borderColor: isSelectedAndWrong
+                          ? "#C62828"
+                          : isCorrectAnswer
+                            ? "#2E7D32"
+                            : isSelected
+                              ? "#1976d2"
+                              : "#ccc",
                         borderRadius: 6,
                       }}
                       onPress={() => !answered && setSelectedKey(key)}
@@ -240,6 +260,9 @@ const handleQuitDirect = () => {
                   <Text style={{ marginBottom: 6, color: isCorrect ? "#2E7D32" : "#C62828", fontWeight: "600" }}>
                     {isCorrect ? "✅ Bonne réponse !" 
                       : `❌ Mauvaise réponse.${serverCorrectLetter ? ` (Bonne : ${serverCorrectLetter})` : ""}`}
+                  </Text>
+                  <Text>
+                    {currentQuestion.explanation}
                   </Text>
                   {serverFeedback ? <Text style={{ marginBottom: 6 }}>{serverFeedback}</Text> : null}
                   <Button title={isLast ? "Terminer le quiz" : "Question suivante"} onPress={handleNext} />
