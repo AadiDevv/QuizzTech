@@ -5,17 +5,19 @@ image: python:3.11-slim
 
 before_script:
   - python --version
+  - cd backend
   - pip install --upgrade pip
   - pip install -r requirements.txt
 
 test:
   stage: test
   script:
-    - echo "Running tests on branch mohummad-cicd..."
+    - cd backend
+    - echo "Running tests in backend..."
     - pytest -W ignore::DeprecationWarning --log-file=pytest.log --log-level=INFO
   artifacts:
     paths:
-      - pytest.log
+      - backend/pytest.log
     expire_in: 1 week
   only:
     - mohummad-cicd
