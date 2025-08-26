@@ -1,8 +1,13 @@
 # main.py (Clean Architecture - Point d'entrée)
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from typing import List, Optional
+import os
+import shutil
+from pathlib import Path
+from datetime import datetime
 
 # =============================================================================
 # INFRASTRUCTURE LAYER - Database & External Services
@@ -85,6 +90,17 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+
+# =============================================================================
+# CONFIGURATION FICHIERS STATIQUES
+# =============================================================================
+
+# Créer le dossier pour les images de profil
+UPLOAD_DIR = Path("uploads/profile_images")
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+# Servir les fichiers statiques
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 # =============================================================================
 # DEPENDENCY INJECTION - Construction des dépendances par couche
@@ -248,6 +264,81 @@ async def protected_test(current_user: UserFromToken = Depends(get_current_user)
         "message": f"Bonjour {current_user.username}, vous êtes authentifié !",
         "user_id": current_user.user_id,
         "token_valid": True,
+    }
+
+
+@app.post("/users/profile-image")
+async def upload_profile_image(
+    file: UploadFile = File(...),
+    current_user: UserFromToken = Depends(get_current_user)
+):
+    """
+    Upload d'une image de profil pour l'utilisateur connecté
+    Formats acceptés: JPG, PNG, WEBP
+    Taille max: 5MB
+    """
+    # Vérifications du fichier
+    if not file.content_type or not file.content_type.startswith('image/'):
+        raise HTTPException(status_code=400, detail="Le fichier doit être une image")
+    
+    allowed_types = ['image/jpeg', 'image/png', 'image/webp']
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Format d'image non supporté (JPG, PNG, WEBP uniquement)")
+    
+    # Limite de taille (5MB)
+    max_size = 5 * 1024 * 1024  # 5MB
+    if file.size and file.size > max_size:
+        raise HTTPException(status_code=400, detail="L'image est trop volumineuse (max 5MB)")
+    
+    try:
+        # Générer un nom unique pour l'image
+        file_extension = file.content_type.split('/')[-1]
+        if file_extension == 'jpeg':
+            file_extension = 'jpg'
+            
+        filename = f"profile_{current_user.user_id}_{int(datetime.now().timestamp())}.{file_extension}"
+        file_path = UPLOAD_DIR / filename
+        
+        # Supprimer l'ancienne image de profil s'il y en a une
+        for old_file in UPLOAD_DIR.glob(f"profile_{current_user.user_id}_*"):
+            if old_file != file_path:
+                old_file.unlink(missing_ok=True)
+        
+        # Sauvegarder le nouveau fichier
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+        
+        # Construire l'URL publique
+        image_url = f"/uploads/profile_images/{filename}"
+        
+        return {
+            "message": "Image de profil uploadée avec succès",
+            "image_url": image_url,
+            "filename": filename
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de l'upload: {str(e)}")
+
+
+@app.get("/users/profile-image")
+async def get_profile_image(current_user: UserFromToken = Depends(get_current_user)):
+    """
+    Récupère l'URL de l'image de profil de l'utilisateur connecté
+    """
+    # Chercher l'image de profil de l'utilisateur
+    user_images = list(UPLOAD_DIR.glob(f"profile_{current_user.user_id}_*"))
+    
+    if not user_images:
+        return {"image_url": None, "message": "Aucune image de profil"}
+    
+    # Prendre la plus récente (par nom de fichier)
+    latest_image = max(user_images, key=lambda x: x.stat().st_mtime)
+    image_url = f"/uploads/profile_images/{latest_image.name}"
+    
+    return {
+        "image_url": image_url,
+        "filename": latest_image.name
     }
 
 

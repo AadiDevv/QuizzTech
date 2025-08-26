@@ -1,5 +1,5 @@
 // src/screens/ProfilScreen.tsx
-import React, { useState, useContext } from 'react'; // ✅ Ajout de useContext
+import React, { useState, useContext, useEffect } from 'react'; // ✅ Ajout de useEffect
 import { 
   View, 
   Text, 
@@ -8,17 +8,93 @@ import {
   StyleSheet,
   SafeAreaView,
   StatusBar,
-  Platform 
+  Platform,
+  TextInput, // ✅ Ajout de TextInput
+  Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../styles/theme';
 import StatisticsScreen from './StatisticsScreen';
 import { AuthContext } from '../context/AuthContext'; // ✅ Ajout de l'import AuthContext
+import AsyncStorage from '@react-native-async-storage/async-storage'; // ✅ Ajout AsyncStorage
+import DateTimePicker from '@react-native-community/datetimepicker'; // ✅ Ajout DatePicker
 
 function ProfilScreen() {
   const [showStats, setShowStats] = useState(false);
   // ✅ Récupération des données utilisateur depuis AuthContext
   const { user } = useContext(AuthContext);
+
+  // ✅ État pour les champs éditables (sans photo)
+  const [isEditing, setIsEditing] = useState(false);
+  const [editableData, setEditableData] = useState({
+    birthDate: '26/07/1998',
+    job: 'Développeur Web'
+  });
+  
+  // ✅ État pour le DatePicker
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(new Date(1998, 6, 26)); // 26/07/1998
+
+  // ✅ Charger les données sauvegardées au démarrage
+  useEffect(() => {
+    loadUserProfile();
+  }, []);
+
+  const loadUserProfile = async () => {
+    try {
+      const saved = await AsyncStorage.getItem('userProfile');
+      if (saved) {
+        const data = JSON.parse(saved);
+        // Ne pas charger profileImage depuis AsyncStorage, on le récupère du backend
+        setEditableData({
+          ...data,
+          profileImage: null // Sera chargé séparément depuis le backend
+        });
+      }
+    } catch (error) {
+      console.log('Erreur lors du chargement du profil:', error);
+    }
+  };
+
+  const saveUserProfile = async () => {
+    try {
+      // Sauvegarder seulement les données locales (pas l'image qui est sur le backend)
+      const dataToSave = {
+        birthDate: editableData.birthDate,
+        job: editableData.job
+        // profileImage exclu - géré par le backend
+      };
+      
+      await AsyncStorage.setItem('userProfile', JSON.stringify(dataToSave));
+      setIsEditing(false);
+      Alert.alert('✅ Succès', 'Profil mis à jour avec succès !');
+    } catch (error) {
+      Alert.alert('❌ Erreur', 'Impossible de sauvegarder le profil');
+    }
+  };
+
+  // ✅ Fonctions pour gérer la date
+  const formatDate = (date) => {
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
+
+  const onDateChange = (event, date) => {
+    setShowDatePicker(false);
+    if (date) {
+      setSelectedDate(date);
+      setEditableData({
+        ...editableData,
+        birthDate: formatDate(date)
+      });
+    }
+  };
+
+  const openDatePicker = () => {
+    setShowDatePicker(true);
+  };
 
   if (showStats) {
     return <StatisticsScreen onBack={() => setShowStats(false)} />;
@@ -45,26 +121,18 @@ function ProfilScreen() {
         <View style={styles.profileCard}>
           <View style={styles.userSection}>
             <View style={styles.avatar}>
-              {/* ✅ Avatar dynamique - première lettre du username */}
               <Text style={styles.avatarLetter}>
                 {user?.username?.charAt(0).toUpperCase() || 'U'}
               </Text>
             </View>
             <View style={styles.userInfo}>
               <Text style={styles.greeting}>Bonjour,</Text>
-              {/* ✅ Nom utilisateur dynamique */}
               <Text style={styles.userName}>
                 {user?.username || 'Utilisateur'}
               </Text>
-              <Text style={styles.userTitle}>Développeuse Full Stack</Text>
+              <Text style={styles.userTitle}>{editableData.job}</Text>
             </View>
           </View>
-
-          {/* Bouton Modifier Avatar */}
-          <TouchableOpacity style={styles.editAvatarBtn}>
-            <Ionicons name="camera-outline" size={14} color="#666" />
-            <Text style={styles.editAvatarText}>MODIFIER L'AVATAR</Text>
-          </TouchableOpacity>
 
           {/* Section Niveau */}
           <View style={styles.levelSection}>
@@ -92,41 +160,24 @@ function ProfilScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Card Vue d'ensemble */}
-        <View style={styles.overviewCard}>
-          <Text style={styles.cardTitle}>Vue d'ensemble</Text>
-          
-          {/* Barre de progression globale */}
-          <View style={styles.globalProgressContainer}>
-            <View style={[styles.globalProgressBar, { width: '95%' }]} />
-          </View>
-          <Text style={styles.globalProgressText}>Vos points d'exp pour atteindre le niveau 9</Text>
-
-          {/* Statistiques en ligne */}
-          <View style={styles.statsGrid}>
-            <View style={styles.statBox}>
-              <Text style={styles.statValue}>10</Text>
-              <Text style={styles.statDescription}>Quiz finis</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statValue}>95%</Text>
-              <Text style={styles.statDescription}>de bonnes réponses</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statValue}>3s</Text>
-              <Text style={styles.statDescription}>Temps de réponse</Text>
-            </View>
-          </View>
-
-          {/* Bouton Historique */}
-          <TouchableOpacity style={styles.historyButton}>
-            <Text style={styles.historyButtonText}>CONSULTER L'HISTORIQUE</Text>
-          </TouchableOpacity>
-        </View>
-
         {/* Card Informations */}
         <View style={styles.infoCard}>
-          <Text style={styles.cardTitle}>Mes Informations</Text>
+          <View style={styles.infoCardHeader}>
+            <Text style={styles.infoCardTitle}>Mes Informations</Text>
+            <TouchableOpacity 
+              style={styles.editButton}
+              onPress={() => isEditing ? saveUserProfile() : setIsEditing(true)}
+            >
+              <Ionicons 
+                name={isEditing ? "checkmark" : "create-outline"} 
+                size={20} 
+                color={isEditing ? theme.colors.success : "#666"} 
+              />
+              <Text style={[styles.editButtonText, isEditing && styles.saveButtonText]}>
+                {isEditing ? 'SAUVER' : 'MODIFIER'}
+              </Text>
+            </TouchableOpacity>
+          </View>
           
           <View style={styles.infoList}>
             <View style={styles.infoRow}>
@@ -147,40 +198,52 @@ function ProfilScreen() {
 
             <View style={styles.infoRow}>
               <Text style={styles.infoKey}>Date de naissance: </Text>
-              <Text style={styles.infoValue}>26/07/1998</Text>
+              {isEditing ? (
+                Platform.OS === 'web' ? (
+                  <TextInput
+                    style={styles.editInput}
+                    value={editableData.birthDate}
+                    onChangeText={(text) => setEditableData({...editableData, birthDate: text})}
+                    placeholder="DD/MM/YYYY"
+                  />
+                ) : (
+                  <TouchableOpacity style={styles.dateButton} onPress={openDatePicker}>
+                    <Text style={styles.dateButtonText}>{editableData.birthDate}</Text>
+                    <Ionicons name="calendar-outline" size={16} color="#666" />
+                  </TouchableOpacity>
+                )
+              ) : (
+                <Text style={styles.infoValue}>{editableData.birthDate}</Text>
+              )}
             </View>
 
             <View style={styles.infoRow}>
               <Text style={styles.infoKey}>Métier actuel ou métier visé: </Text>
-              <Text style={styles.infoValue}>Développeur Web</Text>
-            </View>
-
-            {/* Section Technologies */}
-            <View style={styles.techSection}>
-              <Text style={styles.infoKey}>Les technos qui m'intéressent :</Text>
-              
-              <View style={styles.techList}>
-                <View style={[styles.techPill, styles.techEasy]}>
-                  <Text style={styles.techName}>React</Text>
-                  <Text style={styles.techLevel}>Facile</Text>
-                  <Ionicons name="checkmark-circle" size={14} color="white" />
-                </View>
-                
-                <View style={[styles.techPill, styles.techMedium]}>
-                  <Text style={styles.techName}>PHP</Text>
-                  <Text style={styles.techLevel}>Moyen</Text>
-                  <Ionicons name="help-circle" size={14} color="white" />
-                </View>
-                
-                <View style={[styles.techPill, styles.techHard]}>
-                  <Text style={styles.techName}>Python</Text>
-                  <Text style={styles.techLevel}>Difficile</Text>
-                  <Ionicons name="close-circle" size={14} color="white" />
-                </View>
-              </View>
+              {isEditing ? (
+                <TextInput
+                  style={styles.editInput}
+                  value={editableData.job}
+                  onChangeText={(text) => setEditableData({...editableData, job: text})}
+                  placeholder="Votre métier"
+                />
+              ) : (
+                <Text style={styles.infoValue}>{editableData.job}</Text>
+              )}
             </View>
           </View>
         </View>
+
+        {/* DatePicker Modal */}
+        {showDatePicker && Platform.OS !== 'web' && (
+          <DateTimePicker
+            value={selectedDate}
+            mode="date"
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            onChange={onDateChange}
+            maximumDate={new Date()}
+            minimumDate={new Date(1950, 0, 1)}
+          />
+        )}
 
         {/* Espacement en bas pour la navigation */}
         <View style={styles.bottomSpacer} />
@@ -270,17 +333,6 @@ const styles = StyleSheet.create({
     color: '#666',
     marginTop: 2,
   },
-  editAvatarBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  editAvatarText: {
-    fontSize: 11,
-    color: '#666',
-    fontWeight: '600',
-    marginLeft: 6,
-  },
   levelSection: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -345,74 +397,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // Card Vue d'ensemble
-  overviewCard: {
-    backgroundColor: 'white',
-    marginHorizontal: 16,
-    marginBottom: 12,
-    borderRadius: 12,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 16,
-  },
-  globalProgressContainer: {
-    height: 6,
-    backgroundColor: '#f0f0f0',
-    borderRadius: 3,
-    marginBottom: 4,
-  },
-  globalProgressBar: {
-    height: '100%',
-    backgroundColor: '#4CAF50',
-    borderRadius: 3,
-  },
-  globalProgressText: {
-    fontSize: 10,
-    color: '#666',
-    marginBottom: 20,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 20,
-  },
-  statBox: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  statValue: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  statDescription: {
-    fontSize: 11,
-    color: '#666',
-    textAlign: 'center',
-    marginTop: 4,
-    lineHeight: 14,
-  },
-  historyButton: {
-    backgroundColor: theme.colors.success, // modif Hamid: noir → vert
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  historyButtonText: {
-    color: 'white',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-
   // Card Informations
   infoCard: {
     backgroundColor: 'white',
@@ -425,6 +409,34 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+  },
+  infoCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  infoCardTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  editButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f0f0f0',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  editButtonText: {
+    fontSize: 13,
+    color: '#666',
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  saveButtonText: {
+    color: theme.colors.success,
   },
   infoList: {
     gap: 12,
@@ -442,39 +454,28 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#333',
   },
-  techSection: {
-    marginTop: 8,
+  editInput: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 13,
+    color: '#333',
   },
-  techList: {
-    marginTop: 8,
-    gap: 8,
-  },
-  techPill: {
+  dateButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    alignSelf: 'flex-start',
-    gap: 6,
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 13,
+    color: '#333',
   },
-  techEasy: {
-    backgroundColor: '#4CAF50',
-  },
-  techMedium: {
-    backgroundColor: '#FF9800',
-  },
-  techHard: {
-    backgroundColor: '#F44336',
-  },
-  techName: {
-    color: 'white',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  techLevel: {
-    color: 'white',
-    fontSize: 10,
+  dateButtonText: {
+    flex: 1,
+    marginRight: 8,
   },
   bottomSpacer: {
     height: 20,
