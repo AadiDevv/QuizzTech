@@ -41,6 +41,20 @@ class UserLoginDTO(BaseModel):
         }
 
 
+class UserUpdateDTO(BaseModel):
+    """DTO pour la mise à jour du profil utilisateur"""
+    username: Optional[str] = None
+    email: Optional[EmailStr] = None
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "username": "nouveau_pseudo",
+                "email": "nouveau@email.com",
+            }
+        }
+
+
 class UserReadDTO(BaseModel):
     id: Optional[int]
     username: str
@@ -98,5 +112,3 @@ class UserFromToken(BaseModel):
 
     user_id: int
     email: str
-    username: str
-    is_admin: Optional[bool]=False

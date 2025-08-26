@@ -3,7 +3,7 @@ from application.interfaces.user_repository_interface import IUserRepository
 from domain.entities.user import User
 from domain.value_objects.email_validator import EmailValidator, create_email_validator
 from infrastructure.auth.jwt_service import JWTService
-from application.dtos.user_dtos import UserCreateDTO, UserLoginDTO
+from application.dtos.user_dtos import UserCreateDTO, UserLoginDTO, UserUpdateDTO
 
 
 class AuthUseCase:
@@ -125,6 +125,63 @@ class AuthUseCase:
         Vérifie un token JWT et retourne les informations utilisateur
         """
         return self.jwt_service.get_user_from_token(token)
+
+    async def update_user_profile(self, user_id: int, update_dto: UserUpdateDTO) -> User:
+        """
+        Met à jour le profil d'un utilisateur
+        - Validation des nouvelles données
+        - Vérification d'unicité
+        - Mise à jour en base
+        """
+        # 1. Récupérer l'utilisateur actuel
+        current_user = await self.user_repository.find_by_id(user_id)
+        if not current_user:
+            raise ValueError("Utilisateur non trouvé")
+
+        # 2. Préparer les nouvelles valeurs
+        new_username = update_dto.username if update_dto.username is not None else current_user.username
+        new_email = update_dto.email if update_dto.email is not None else current_user.email
+
+        # 3. Validation du username si modifié
+        if update_dto.username is not None:
+            if not User.validate_username(new_username):
+                raise ValueError("Le nom d'utilisateur doit contenir au moins 3 caractères et être alphanumérique")
+            
+            # Vérifier l'unicité du username
+            existing_user = await self.user_repository.find_by_username(new_username)
+            if existing_user and existing_user.id != user_id:
+                raise ValueError("Ce nom d'utilisateur est déjà pris")
+
+        # 4. Validation de l'email si modifié
+        if update_dto.email is not None:
+            email_result = self.email_validator.validate(new_email)
+            if not email_result.is_valid:
+                error_message = "Email invalide : " + ", ".join(email_result.errors)
+                raise ValueError(error_message)
+            
+            # Utiliser l'email normalisé
+            new_email = email_result.normalized_email or new_email
+            
+            # Vérifier l'unicité de l'email
+            existing_user = await self.user_repository.find_by_email(new_email)
+            if existing_user and existing_user.id != user_id:
+                raise ValueError("Un utilisateur avec cet email existe déjà")
+
+        # 5. Créer l'entité User mise à jour
+        updated_user = User(
+            id=user_id,
+            username=new_username,
+            email=new_email,
+            is_active=current_user.is_active,
+            is_admin=current_user.is_admin
+        )
+
+        # 6. Vérifier que l'utilisateur peut toujours s'authentifier
+        if not updated_user.can_authenticate():
+            raise ValueError("Données utilisateur invalides après mise à jour")
+
+        # 7. Mettre à jour en base
+        return await self.user_repository.update_user(updated_user)
 
     async def delete_user(self, user_id: int) -> dict:
         """

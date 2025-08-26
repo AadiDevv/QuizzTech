@@ -1,121 +1,105 @@
-import { LoginRequest, RegisterRequest, AuthResponse } from '../types';
-import { buildApiUrl } from '../config/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_CONFIG } from '../config/api';
 
-export class ApiException extends Error {
-  public statusCode: number;
-  public details: any;
+interface User {
+  id: number;
+  username: string;
+  email: string;
+  is_active: boolean;
+  created_at: string;
+  is_admin: boolean;
+}
 
-  constructor(message: string, statusCode: number, details?: any) {
-    super(message);
-    this.statusCode = statusCode;
-    this.details = details;
-    this.name = 'ApiException';
-  }
+interface LoginResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  user: User;
+  is_admin: boolean;
+}
+
+interface UpdateProfileRequest {
+  username?: string;
+  email?: string;
 }
 
 class AuthService {
-  private async makeRequest<T>(
-    endpoint: string,
-    options: RequestInit = {}
-  ): Promise<T> {
+  private async getAuthHeaders() {
+    const token = await AsyncStorage.getItem('token');
+    return {
+      'Content-Type': 'application/json',
+      ...(token && { 'Authorization': `Bearer ${token}` }),
+    };
+  }
+
+  async login(email: string, password: string): Promise<LoginResponse> {
     try {
-      console.log(`🌐 API Request: ${buildApiUrl(endpoint)}`);
-      
-      const response = await fetch(buildApiUrl(endpoint), {
+      const response = await fetch(`${API_CONFIG.baseURL}/auth/login`, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...options.headers,
         },
-        ...options,
+        body: JSON.stringify({ email, password }),
       });
 
-      let data;
-      try {
-        data = await response.json();
-      } catch (parseError) {
-        // Si la réponse n'est pas du JSON
-        throw new ApiException(
-          'Réponse serveur invalide',
-          response.status,
-          { parseError: parseError.message }
-        );
-      }
-
       if (!response.ok) {
-        console.error(`❌ API Error ${response.status}:`, data);
-        
-        // 🎯 Extraction intelligente du message selon le format backend
-        let errorMessage = `Erreur HTTP ${response.status}`;
-        
-        if (data.detail) {
-          if (Array.isArray(data.detail)) {
-            // 422 - Erreurs de validation (array)
-            errorMessage = data.detail[0]?.msg || 'Erreur de validation';
-          } else if (typeof data.detail === 'string') {
-            // 400 - Erreurs métier (string)
-            errorMessage = data.detail;
-          }
-        } else if (data.message) {
-          errorMessage = data.message;
-        }
-        
-        throw new ApiException(errorMessage, response.status, data);
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Erreur de connexion');
       }
 
-      console.log(`✅ API Success:`, data);
-      return data;
-      
+      return await response.json();
     } catch (error) {
-      // Si c'est déjà une ApiException, on la relance
-      if (error instanceof ApiException) {
-        throw error;
-      }
-      
-      // Erreurs de réseau (fetch failed, timeout, etc.)
-      console.error('🌐 Network Error:', error);
-      throw new ApiException(
-        'Problème de connexion réseau',
-        0,
-        { originalError: error.message, type: 'NETWORK_ERROR' }
-      );
+      console.error('Erreur lors de la connexion:', error);
+      throw error;
     }
   }
 
-  /**
-   * 🔐 Connexion utilisateur - le backend gère toute la logique
-   */
-  async login(email: string, password: string): Promise<AuthResponse> {
-    const body = { email, password };
-    
-    return this.makeRequest<AuthResponse>('/users/login', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
+  async register(username: string, email: string, password: string): Promise<LoginResponse> {
+    try {
+      const response = await fetch(`${API_CONFIG.baseURL}/auth/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ username, email, password }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Erreur d\'inscription');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Erreur lors de l\'inscription:', error);
+      throw error;
+    }
   }
 
-  /**
-   * 📝 Inscription utilisateur - le backend gère toute la logique
-   */
-  async register(userData: RegisterRequest): Promise<AuthResponse> {
-    return this.makeRequest<AuthResponse>('/users/register', {
-      method: 'POST',
-      body: JSON.stringify(userData),
-    });
+  async updateProfile(data: UpdateProfileRequest): Promise<User> {
+    try {
+      const headers = await this.getAuthHeaders();
+      const response = await fetch(`${API_CONFIG.baseURL}/users/profile`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Erreur lors de la mise à jour');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Erreur lors de la mise à jour du profil:', error);
+      throw error;
+    }
   }
 
-  // Pour plus tard - appels authentifiés
-  async makeAuthenticatedRequest<T>(
-    endpoint: string,
-    token: string,
-    options: RequestInit = {}
-  ): Promise<T> {
-    return this.makeRequest<T>(endpoint, {
-      ...options,
-      headers: {
-        ...options.headers,
-        'Authorization': `Bearer ${token}`,
-      },
-    });
+  async logout(): Promise<void> {
+    await AsyncStorage.removeItem('token');
+    await AsyncStorage.removeItem('user');
   }
 }
 
