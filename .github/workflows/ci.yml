@@ -16,7 +16,7 @@ test:
   artifacts:
     paths:
       - pytest.log
-    expire_in: 1 week
+    expire_in: 2 week
   only:
     - mohummad-cicd
 
