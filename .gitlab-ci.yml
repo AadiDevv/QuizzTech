@@ -12,13 +12,12 @@ before_script:
 test:
   stage: test
   script:
-    - cd backend
     - export PYTHONPATH=$PYTHONPATH:$(pwd)/src
     - echo "Running tests with PYTHONPATH=$PYTHONPATH"
     - pytest --import-mode=importlib -W ignore::DeprecationWarning --log-file=pytest.log --log-level=INFO
   artifacts:
     paths:
-      - backend/pytest.log
+      - pytest.log
     expire_in: 1 week
   only:
     - mohummad-cicd
