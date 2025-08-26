@@ -11,12 +11,12 @@ before_script:
 test:
   stage: test
   script:
-    - echo "Running tests..."
+    - echo "Running tests on branch mohummad-cicd..."
     - pytest -W ignore::DeprecationWarning --log-file=pytest.log --log-level=INFO
   artifacts:
     paths:
       - pytest.log
-    expire_in: 2 week
+    expire_in: 1 week
   only:
     - mohummad-cicd
 
