@@ -1,3 +1,4 @@
+# version
 FROM python:3.11-slim
 
 # Installation des dépendances système nécessaires
