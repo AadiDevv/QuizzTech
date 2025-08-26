@@ -4,6 +4,7 @@ from application.dtos.user_dtos import (
     UserCreateDTO,
     UserLoginDTO,
     UserReadDTO,
+    UserUpdateDTO,
     TokenResponse,
     UserReadDTO,
 )
@@ -87,6 +88,32 @@ class AuthController:
         except Exception as e:
             raise HTTPException(
                 status_code=500, detail=f"Erreur serveur lors de la connexion: {str(e)}"
+            )
+
+    async def update_profile(self, user_id: int, update_dto: UserUpdateDTO) -> UserReadDTO:
+        """
+        Endpoint pour mettre à jour le profil d'un utilisateur
+        """
+        try:
+            # Appel du use case métier
+            updated_user = await self.auth_usecase.update_user_profile(user_id, update_dto)
+
+            # Conversion vers le schéma de réponse
+            return UserReadDTO(
+                id=updated_user.id,
+                username=updated_user.username,
+                email=updated_user.email,
+                is_active=updated_user.is_active,
+                created_at=datetime.now().isoformat(),
+                is_admin=updated_user.is_admin or False
+            )
+
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Erreur serveur lors de la mise à jour: {str(e)}",
             )
 
     async def delete_user(self, user_id: int) -> dict:

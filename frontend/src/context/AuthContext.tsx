@@ -10,6 +10,7 @@ interface AuthContextProps {
   user: User | null;
   token: string | null;
   login: (userData: User, jwt: string) => void;
+  updateUser: (userData: User) => void;
   logout: () => void;
 }
 
@@ -17,6 +18,7 @@ export const AuthContext = createContext<AuthContextProps>({
   user: null,
   token: null,
   login: () => {},
+  updateUser: () => {},
   logout: () => {},
 });
 
@@ -46,6 +48,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await AsyncStorage.setItem('user', JSON.stringify(userData));
   };
 
+  const updateUser = async (userData: User) => {
+    setUser(userData);
+    await AsyncStorage.setItem('user', JSON.stringify(userData));
+  };
+
   const logout = async () => {
     setUser(null);
     setToken(null);
@@ -55,7 +62,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout }}>
+    <AuthContext.Provider value={{ user, token, login, updateUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

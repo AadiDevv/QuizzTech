@@ -1,5 +1,5 @@
 // src/screens/ProfilScreen.tsx
-import React, { useState, useContext, useEffect } from 'react'; // ✅ Ajout de useEffect
+import React, { useState, useContext } from 'react'; // ✅ Suppression de useEffect
 import { 
   View, 
   Text, 
@@ -9,91 +9,69 @@ import {
   SafeAreaView,
   StatusBar,
   Platform,
-  TextInput, // ✅ Ajout de TextInput
+  TextInput, // ✅ Ajout de TextInput pour l'édition
   Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../styles/theme';
 import StatisticsScreen from './StatisticsScreen';
-import { AuthContext } from '../context/AuthContext'; // ✅ Ajout de l'import AuthContext
-import AsyncStorage from '@react-native-async-storage/async-storage'; // ✅ Ajout AsyncStorage
-import DateTimePicker from '@react-native-community/datetimepicker'; // ✅ Ajout DatePicker
+import { AuthContext } from '../context/AuthContext';
+import { authService } from '../services/authService';
 
 function ProfilScreen() {
   const [showStats, setShowStats] = useState(false);
-  // ✅ Récupération des données utilisateur depuis AuthContext
-  const { user } = useContext(AuthContext);
+  const { user, updateUser } = useContext(AuthContext);
 
-  // ✅ État pour les champs éditables (sans photo)
+  // ✅ État pour l'édition du profil
   const [isEditing, setIsEditing] = useState(false);
-  const [editableData, setEditableData] = useState({
-    birthDate: '26/07/1998',
-    job: 'Développeur Web'
+  const [editingData, setEditingData] = useState({
+    username: user?.username || '',
+    email: user?.email || ''
   });
-  
-  // ✅ État pour le DatePicker
-  const [showDatePicker, setShowDatePicker] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(new Date(1998, 6, 26)); // 26/07/1998
+  const [loading, setLoading] = useState(false);
 
-  // ✅ Charger les données sauvegardées au démarrage
-  useEffect(() => {
-    loadUserProfile();
-  }, []);
-
-  const loadUserProfile = async () => {
+  // ✅ Fonction pour sauvegarder les modifications
+  const saveProfile = async () => {
     try {
-      const saved = await AsyncStorage.getItem('userProfile');
-      if (saved) {
-        const data = JSON.parse(saved);
-        // Ne pas charger profileImage depuis AsyncStorage, on le récupère du backend
-        setEditableData({
-          ...data,
-          profileImage: null // Sera chargé séparément depuis le backend
-        });
-      }
-    } catch (error) {
-      console.log('Erreur lors du chargement du profil:', error);
-    }
-  };
-
-  const saveUserProfile = async () => {
-    try {
-      // Sauvegarder seulement les données locales (pas l'image qui est sur le backend)
-      const dataToSave = {
-        birthDate: editableData.birthDate,
-        job: editableData.job
-        // profileImage exclu - géré par le backend
-      };
+      setLoading(true);
       
-      await AsyncStorage.setItem('userProfile', JSON.stringify(dataToSave));
+      // Préparer les données à envoyer (seulement les champs modifiés)
+      const updateData: { username?: string; email?: string } = {};
+      if (editingData.username !== user?.username) {
+        updateData.username = editingData.username;
+      }
+      if (editingData.email !== user?.email) {
+        updateData.email = editingData.email;
+      }
+
+      // Si aucun changement, ne pas appeler l'API
+      if (Object.keys(updateData).length === 0) {
+        setIsEditing(false);
+        return;
+      }
+
+      // Appeler l'API
+      const updatedUser = await authService.updateProfile(updateData);
+      
+      // Mettre à jour le contexte avec les nouvelles données
+      await updateUser(updatedUser);
+      
       setIsEditing(false);
       Alert.alert('✅ Succès', 'Profil mis à jour avec succès !');
     } catch (error) {
-      Alert.alert('❌ Erreur', 'Impossible de sauvegarder le profil');
+      Alert.alert('❌ Erreur', error instanceof Error ? error.message : 'Impossible de sauvegarder le profil');
+    } finally {
+      setLoading(false);
     }
   };
 
-  // ✅ Fonctions pour gérer la date
-  const formatDate = (date) => {
-    const day = date.getDate().toString().padStart(2, '0');
-    const month = (date.getMonth() + 1).toString().padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
-  };
-
-  const onDateChange = (event, date) => {
-    setShowDatePicker(false);
-    if (date) {
-      setSelectedDate(date);
-      setEditableData({
-        ...editableData,
-        birthDate: formatDate(date)
-      });
-    }
-  };
-
-  const openDatePicker = () => {
-    setShowDatePicker(true);
+  // ✅ Fonction pour annuler l'édition
+  const cancelEdit = () => {
+    setEditingData({
+      username: user?.username || '',
+      email: user?.email || ''
+    });
+    setIsEditing(false);
   };
 
   if (showStats) {
@@ -130,7 +108,7 @@ function ProfilScreen() {
               <Text style={styles.userName}>
                 {user?.username || 'Utilisateur'}
               </Text>
-              <Text style={styles.userTitle}>{editableData.job}</Text>
+              {/* ✅ Suppression de userTitle avec le métier */}
             </View>
           </View>
 
@@ -164,86 +142,76 @@ function ProfilScreen() {
         <View style={styles.infoCard}>
           <View style={styles.infoCardHeader}>
             <Text style={styles.infoCardTitle}>Mes Informations</Text>
-            <TouchableOpacity 
-              style={styles.editButton}
-              onPress={() => isEditing ? saveUserProfile() : setIsEditing(true)}
-            >
-              <Ionicons 
-                name={isEditing ? "checkmark" : "create-outline"} 
-                size={20} 
-                color={isEditing ? theme.colors.success : "#666"} 
-              />
-              <Text style={[styles.editButtonText, isEditing && styles.saveButtonText]}>
-                {isEditing ? 'SAUVER' : 'MODIFIER'}
-              </Text>
-            </TouchableOpacity>
+            {/* ✅ Bouton d'édition */}
+            {!isEditing ? (
+              <TouchableOpacity 
+                style={styles.editButton}
+                onPress={() => setIsEditing(true)}
+              >
+                <Ionicons name="create-outline" size={20} color="#666" />
+                <Text style={styles.editButtonText}>MODIFIER</Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.editActions}>
+                <TouchableOpacity 
+                  style={[styles.editButton, styles.cancelButton]}
+                  onPress={cancelEdit}
+                  disabled={loading}
+                >
+                  <Ionicons name="close" size={20} color="#666" />
+                  <Text style={styles.editButtonText}>ANNULER</Text>
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  style={[styles.editButton, styles.saveButton]}
+                  onPress={saveProfile}
+                  disabled={loading}
+                >
+                  <Ionicons name="checkmark" size={20} color={theme.colors.success} />
+                  <Text style={[styles.editButtonText, styles.saveButtonText]}>
+                    {loading ? 'SAUVEGARDE...' : 'SAUVER'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
           
           <View style={styles.infoList}>
             <View style={styles.infoRow}>
               <Text style={styles.infoKey}>Pseudo: </Text>
-              {/* ✅ Pseudo dynamique */}
-              <Text style={styles.infoValue}>
-                {user?.username || 'Non défini'}
-              </Text>
+              {isEditing ? (
+                <TextInput
+                  style={styles.editInput}
+                  value={editingData.username}
+                  onChangeText={(text) => setEditingData({...editingData, username: text})}
+                  placeholder="Votre pseudo"
+                  autoCapitalize="none"
+                />
+              ) : (
+                <Text style={styles.infoValue}>
+                  {user?.username || 'Non défini'}
+                </Text>
+              )}
             </View>
 
             <View style={styles.infoRow}>
               <Text style={styles.infoKey}>Adresse mail: </Text>
-              {/* ✅ Email dynamique */}
-              <Text style={styles.infoValue}>
-                {user?.email || 'Non défini'}
-              </Text>
-            </View>
-
-            <View style={styles.infoRow}>
-              <Text style={styles.infoKey}>Date de naissance: </Text>
-              {isEditing ? (
-                Platform.OS === 'web' ? (
-                  <TextInput
-                    style={styles.editInput}
-                    value={editableData.birthDate}
-                    onChangeText={(text) => setEditableData({...editableData, birthDate: text})}
-                    placeholder="DD/MM/YYYY"
-                  />
-                ) : (
-                  <TouchableOpacity style={styles.dateButton} onPress={openDatePicker}>
-                    <Text style={styles.dateButtonText}>{editableData.birthDate}</Text>
-                    <Ionicons name="calendar-outline" size={16} color="#666" />
-                  </TouchableOpacity>
-                )
-              ) : (
-                <Text style={styles.infoValue}>{editableData.birthDate}</Text>
-              )}
-            </View>
-
-            <View style={styles.infoRow}>
-              <Text style={styles.infoKey}>Métier actuel ou métier visé: </Text>
               {isEditing ? (
                 <TextInput
                   style={styles.editInput}
-                  value={editableData.job}
-                  onChangeText={(text) => setEditableData({...editableData, job: text})}
-                  placeholder="Votre métier"
+                  value={editingData.email}
+                  onChangeText={(text) => setEditingData({...editingData, email: text})}
+                  placeholder="Votre email"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
                 />
               ) : (
-                <Text style={styles.infoValue}>{editableData.job}</Text>
+                <Text style={styles.infoValue}>
+                  {user?.email || 'Non défini'}
+                </Text>
               )}
             </View>
           </View>
         </View>
-
-        {/* DatePicker Modal */}
-        {showDatePicker && Platform.OS !== 'web' && (
-          <DateTimePicker
-            value={selectedDate}
-            mode="date"
-            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-            onChange={onDateChange}
-            maximumDate={new Date()}
-            minimumDate={new Date(1950, 0, 1)}
-          />
-        )}
 
         {/* Espacement en bas pour la navigation */}
         <View style={styles.bottomSpacer} />
@@ -328,11 +296,6 @@ const styles = StyleSheet.create({
     color: '#333',
     marginTop: 2,
   },
-  userTitle: {
-    fontSize: 13,
-    color: '#666',
-    marginTop: 2,
-  },
   levelSection: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -386,7 +349,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#333',
   },
   statsButton: {
-    backgroundColor: theme.colors.success, // modif Hamid: noir → vert
+    backgroundColor: theme.colors.success,
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
@@ -435,6 +398,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginLeft: 8,
   },
+  editActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  cancelButton: {
+    backgroundColor: '#f0f0f0',
+  },
+  saveButton: {
+    backgroundColor: '#e8f5e8',
+  },
   saveButtonText: {
     color: theme.colors.success,
   },
@@ -461,21 +434,7 @@ const styles = StyleSheet.create({
     padding: 10,
     fontSize: 13,
     color: '#333',
-  },
-  dateButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 10,
-    fontSize: 13,
-    color: '#333',
-  },
-  dateButtonText: {
-    flex: 1,
-    marginRight: 8,
+    backgroundColor: '#f9f9f9',
   },
   bottomSpacer: {
     height: 20,

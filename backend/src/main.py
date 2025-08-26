@@ -41,6 +41,8 @@ from application.dtos.user_dtos import (
     UserLoginDTO,
     UserFromToken,
     SubmitAnswerRequest,
+    UserReadDTO,
+    UserUpdateDTO,
 )
 from application.dtos.types_dtos import CategoryCreateDTO, DifficultyCreateDTO
 from application.dtos.userQuizAttempt_dots import (
@@ -455,6 +457,24 @@ async def delete_user_stats(
 # =============================================================================
 # ROUTES USER MANAGEMENT (Authentification JWT requise)
 # =============================================================================
+
+@app.put("/users/profile", response_model=UserReadDTO)
+async def update_user_profile(
+    update_dto: UserUpdateDTO,
+    current_user: UserFromToken = Depends(get_current_user)
+) -> UserReadDTO:
+    """
+    Met à jour le profil de l'utilisateur connecté
+    
+    **Requête** : Nouveau username et/ou email
+    **Réponse** : Utilisateur mis à jour
+    
+    ⚠️ **Validation** : 
+    - Username doit être unique
+    - Email doit être unique et valide
+    - Username doit contenir au moins 3 caractères alphanumériques
+    """
+    return await auth_controller.update_profile(current_user.user_id, update_dto)
 
 @app.delete("/users/{user_id}", response_model=DeleteStatsResponse)
 async def delete_user(
