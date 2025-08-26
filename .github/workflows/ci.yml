@@ -1,24 +1,22 @@
-name: CI Pipeline
+stages:
+  - test
 
-# --- MAIN PARAMS ---
-on: 
-  push:
-    branches: [CI/CD]
-  pull_request:
-    branches: [CI/CD]
-#--- JOBS ---
-jobs:
-  test:
-    runs-on: ubuntu-latest
+image: python:3.11-slim
 
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+before_script:
+  - python --version
+  - pip install --upgrade pip
+  - pip install -r requirements.txt
 
-    - name: 
-      run: |
-        cd backend
-        docker-compose build
-        docker-compose run --rm api python -m pytest
+test:
+  stage: test
+  script:
+    - echo "Running tests..."
+    - pytest -W ignore::DeprecationWarning --log-file=pytest.log --log-level=INFO
+  artifacts:
+    paths:
+      - pytest.log
+    expire_in: 1 week
+  only:
+    - mohummad-cicd
 
-    
