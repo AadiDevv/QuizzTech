@@ -1,35 +1,22 @@
 stages:
   - test
-  - deploy
+
+image: python:3.11-slim
+
+before_script:
+  - python --version
+  - pip install --upgrade pip
+  - pip install -r requirements.txt
 
 test:
   stage: test
-  image: docker:20.10.16
-  services:
-    - docker:20.10.16-dind
-  variables:
-    DOCKER_HOST: tcp://docker:2375/
-    DOCKER_DRIVER: overlay2
-  before_script:
-    - apk add --no-cache docker-compose
   script:
-    - cd backend
-    - touch .env
-    - docker-compose build
-    - docker-compose run --rm api python -m pytest
+    - echo "Running tests on branch mohummad-cicd..."
+    - pytest -W ignore::DeprecationWarning --log-file=pytest.log --log-level=INFO
+  artifacts:
+    paths:
+      - pytest.log
+    expire_in: 1 week
   only:
-    - CRUD
-
-deploy:
-  stage: deploy
-  image: node:18-alpine
-  variables:
-    SVC_ID: QUIZ_API
-  before_script:
-    - npm install -g @railway/cli
-  script:
-    - railway up --service=$SVC_ID
-    
-  only:
-    - CD  
+    - mohummad-cicd
 
