@@ -414,7 +414,7 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
         {/* [H3] SECTION — Explorer les catalogues */}
         {/* modif Hamid: Déplacement de la section en haut + centrage du titre */}
         {/* ================================================================== */}
-        <View style={{ paddingHorizontal: theme.spacing.lg, marginTop: theme.spacing.md }}> {/* modif Hamid: espacement réduit */}
+        <View style={{ paddingHorizontal: theme.spacing.lg, marginTop: theme.spacing.md }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
             <Ionicons name="folder-open-outline" size={18} color={theme.colors.text} style={{ marginRight: 6 }} />
             <Text style={{ fontWeight: "700", fontSize: 16 }}>Explorer les catalogues</Text>
