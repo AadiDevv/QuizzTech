@@ -28,6 +28,7 @@ class TypeRepository(ITypeRepository):
                     id=category.id,
                     name=category.name,
                     source=category.source,
+                    isTag=category.isTag,
                     external_id=category.external_id,
                     user_attemps_nb=getattr(category, 'attempt_count', 0)
                 )
@@ -41,6 +42,7 @@ class TypeRepository(ITypeRepository):
                     id=category.id,
                     name=category.name,
                     source=category.source,
+                    isTag=category.isTag,
                     external_id=category.external_id,
                 )
                 for category in categories
@@ -54,6 +56,7 @@ class TypeRepository(ITypeRepository):
                 name=category.name,
                 source=category.source,
                 external_id=category.external_id,
+                isTag=getattr(category, 'isTag', False),  # Valeur par défaut si le champ n'existe pas
             )
             if category
             else None
@@ -62,13 +65,17 @@ class TypeRepository(ITypeRepository):
     #   Create
     async def cat_create(self, category: Category) -> Category:
         category_model = await CategoryModel.create(
-            name=category.name, source=category.source, external_id=category.external_id
+            name=category.name, 
+            source=category.source, 
+            external_id=category.external_id,
+            isTag=category.isTag
         )
         return Category(
             id=category_model.id,
             name=category_model.name,
             source=category_model.source,
             external_id=category_model.external_id,
+            isTag=category_model.isTag,
         )
 
     #   Update

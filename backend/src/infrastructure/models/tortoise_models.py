@@ -49,6 +49,7 @@ class Category(Model):
     # Pour différencier nos catégories custom des externes
     source = fields.CharEnumField(QuizSource)
     external_id = fields.IntField(null=True)  # ID de l'API externe si applicable
+    isTag = fields.BooleanField(default=False)  # Indique si c'est un tag personnalisé
 
     class Meta:
         table = "categories"

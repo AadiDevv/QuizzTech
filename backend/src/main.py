@@ -1,3 +1,4 @@
+# region IMPORTS
 # main.py (Clean Architecture - Point d'entrée)
 from fastapi import FastAPI, Depends, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -6,6 +7,7 @@ from contextlib import asynccontextmanager
 from typing import List, Optional
 import os
 import shutil
+import asyncio
 from pathlib import Path
 from datetime import datetime
 
@@ -64,8 +66,13 @@ from presentation.controllers.auth_controller import AuthController
 from presentation.controllers.user_attempt_controller import UserAttemptController
 from presentation.controllers.user_stats_controller import UserStatsController
 from presentation.middleware.auth_middleware import create_auth_dependency
+# endregion
 
+# region SERVICES
+from infrastructure.services.constants_sync_service import constants_sync_service
+# endregion
 
+# region Gen contexte
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Cycle de vie DB"""
@@ -74,8 +81,17 @@ async def lifespan(app: FastAPI):
     # Pré-chargement optionnel du cache des niveaux (améliore la première requête)
     # await level_repository.get_all_levels()  # ← Décommentez pour pré-charger
     
+    # 🚀 Démarrage de la synchronisation des constantes
+    try:
+        # Démarrer la synchronisation périodique en arrière-plan
+        asyncio.create_task(constants_sync_service.start_periodic_sync())
+        print("✅ Service de synchronisation des constantes démarré")
+    except Exception as e:
+        print(f"⚠️ Erreur lors du démarrage du service de synchronisation: {e}")
+    
     yield
     await close_db()
+
 
 
 app = FastAPI(
@@ -85,6 +101,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # 🌍 Autorise TOUTES les origines (parfait pour dev)
@@ -93,9 +110,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# =============================================================================
-# CONFIGURATION FICHIERS STATIQUES
-# =============================================================================
+
 
 # Créer le dossier pour les images de profil
 UPLOAD_DIR = Path("uploads/profile_images")
@@ -103,10 +118,9 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 # Servir les fichiers statiques
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+# endregion
 
-# =============================================================================
-# DEPENDENCY INJECTION - Construction des dépendances par couche
-# =============================================================================
+# region Dependency Injection
 
 # INFRASTRUCTURE LAYER - Repositories (sans dépendances d'abord)
 quiz_repository = QuizExternalApiRepository()
@@ -139,7 +153,7 @@ types_controller = TypeController(types_usecase)
 auth_controller = AuthController(auth_usecase)
 user_attempt_controller = UserAttemptController(user_attempt_usecase)
 user_stats_controller = UserStatsController(user_stats_usecase)
-
+# endregion
 # MIDDLEWARE - Authentication
 get_current_user, get_current_user_optional, get_current_admin = create_auth_dependency(jwt_service)
 
