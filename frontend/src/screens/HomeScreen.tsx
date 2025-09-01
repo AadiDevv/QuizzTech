@@ -1,8 +1,7 @@
 // src/screens/HomeScreen.tsx
 import React, { useContext, useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
-  ActivityIndicator,
-  Image,
   SafeAreaView,
   ScrollView,
   StatusBar,
@@ -37,28 +36,86 @@ function pickRandom<T>(arr: T[]): T | null {
   /** ======================================================================
    * [H1] Quiz du jour — config & handler de navigation
    * ====================================================================== */
-      const [quizOfDay, setQuizOfDay] = useState<{ title:string; category:string; difficulty:string } | null>(null);
 
-      useEffect(() => {
-        if (categories.length) {
-          const randomCat = pickRandom(categories);
-          if (randomCat) {
-            setQuizOfDay({
-              title: `${randomCat.name} - Quiz du jour`,
-              category: randomCat.name,
-              difficulty: "Easy", // ⬅︎ par défaut
-            });
-          }
-        }
-      }, [categories]);
+// state unique pour stocker le quiz du jour
+const [quizOfDay, setQuizOfDay] = useState<{ title:string; category:string; difficulty:string } | null>(null);
 
-      function startQuizOfDay() {
-    navigation.navigate("Quiz", {
-      category: quizOfDay.category,
-      difficulty: quizOfDay.difficulty,
-    });
+// clé du jour au format local YYYY-MM-DD
+function getTodayKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+// hash simple et stable d'une string → entier positif
+function hashString(str: string) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = (h << 5) - h + str.charCodeAt(i);
+    h |= 0; // 32-bit
   }
+  return Math.abs(h);
+}
 
+// choisit un élément de façon déterministe en fonction d'une seed
+function pickDeterministic<T>(arr: T[], seed: string): T | null {
+  if (!arr.length) return null;
+  const idx = hashString(seed) % arr.length;
+  return arr[idx];
+}
+
+// effet : définit le quiz du jour à partir des catégories, avec cache par jour
+useEffect(() => {
+  (async () => {
+    if (!categories.length) { setQuizOfDay(null); return; }
+
+    // clé du jour locale YYYY-MM-DD
+    const today = getTodayKey();
+    const storageKey = `quizOfDay:${today}`;
+
+    // 1) Tenter de lire le cache du jour
+    try {
+      const cached = await AsyncStorage.getItem(storageKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed?.category && parsed?.difficulty) {
+          setQuizOfDay(parsed);
+          return; // on s'arrête là si trouvé
+        }
+      }
+    } catch {
+      // on ignore les erreurs de cache et on calcule
+    }
+
+    // 2) Calcul déterministe si pas de cache
+    const sorted = [...categories].sort((a, b) => a.name.localeCompare(b.name));
+    const seed = `day:${today}`; 
+
+    const picked = pickDeterministic(sorted, seed);
+    if (picked) {
+      const qod = {
+        title: `${picked.name} - Quiz du jour`,
+        category: picked.name,
+        difficulty: "Easy",
+      };
+      setQuizOfDay(qod);
+
+      // 3) Écrire le cache du jour
+      try { await AsyncStorage.setItem(storageKey, JSON.stringify(qod)); } catch {}
+    }
+  })();
+}, [categories]);
+
+
+// fonction pour lancer le quiz du jour
+function startQuizOfDay() {
+  if (!quizOfDay) return;
+  navigation.navigate("Quiz", {
+    category: quizOfDay.category,
+    difficulty: quizOfDay.difficulty,
+  });
+}
 
   
    useEffect(() => {
