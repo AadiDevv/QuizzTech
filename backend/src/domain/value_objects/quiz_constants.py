@@ -1,43 +1,8 @@
-# domain/value_objects/quiz_constants.py
-# Règles métier : catégories et difficultés valides dans notre domaine
+# region CONSTANTES SYNCHRONISÉES
+# Dernière synchronisation: 2025-09-01 16:19:16
+# Source: http://localhost:8000/types/categories
 
-QUIZ_CATEGORIES = [
-    "SQL",
-    "CMS",
-    "Code",
-    "DevOps",
-]
+QUIZ_CATEGORIES = ['SQL', 'CMS', 'Code', 'DevOps']
 
-QUIZ_TAGS = [
-    "Apache Kafka",
-    "Bash",
-    "Cpanel",
-    "Django",
-    "Docker",
-    "HTML",
-    "JavaScript",
-    "Kubernetes",
-    "Laravel",
-    "Linux",
-    "MySQL",
-    "Next.js",
-    "nodeJS",
-    "OpenShift",
-    "PHP",
-    "Postgres",
-    "Python",
-    "React",
-    "Terraform",
-    "Ubuntu",
-    "VueJS",
-    "WordPress",
-]
-
-
-QUIZ_DIFFICULTIES = ["Easy", "Medium", "Hard"]
-
-# Format fixe - règle métier de notre domaine
-QUIZ_FORMAT = {
-    "questions_per_quiz": 15,  # Format standard
-    "api_max": 20,  # Limite de l'API externe
-}
+QUIZ_TAGS = ['Django', 'Bash', 'HTML', 'JavaScript', 'Docker', 'Next.js', 'Apache Kafka', 'Openshift', 'Laravel', 'Postgres', 'Ubuntu', 'nodeJS', 'React', 'Linux', 'cPanel', 'WordPress', 'VueJS', 'PHP', 'Kubernetes', 'Terraform', 'MySQL', 'Python']
+# endregion

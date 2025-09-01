@@ -27,6 +27,30 @@ Pour faciliter vos commits et pushs, vous pouvez utiliser le script suivant :
 - Remplacez `votre_message_de_commit` par un message décrivant vos modifications.
 - Ce script ajoute, commit et push automatiquement vos changements sur la branche courante.
 
+## 🛠️ Setup pour nouveaux développeurs
+
+### Option 1 : Setup automatique (Recommandé)
+```bash
+./setup.sh
+```
+
+### Option 2 : Setup manuel
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp env.example .env
+# Configurer .env avec vos variables
+```
+
+### Lancer l'API
+```bash
+cd backend
+source venv/bin/activate
+uvicorn src.main:app --reload
+```
+
 ---
 
 

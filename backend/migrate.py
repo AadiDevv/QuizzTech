@@ -14,20 +14,32 @@ if src_path not in sys.path:
 
 
 async def migrate():
-    """Migration simple et efficace"""
+    """Migration simple et efficace avec gestion d'erreurs"""
     print("🚀 Début migration...")
+    
+    try:
+        db_url = os.getenv("DB_URL")
+        if not db_url:
+            print("❌ Variable DB_URL non définie!")
+            return
+            
+        print(f"📊 Connexion à la base de données...")
+        
+        await Tortoise.init(
+            db_url=db_url,
+            modules={"models": ["infrastructure.models.tortoise_models"]},
+        )
 
-    await Tortoise.init(
-        db_url=os.getenv("DB_URL"),
-        modules={"models": ["infrastructure.models.tortoise_models"]},
-    )
+        # Génération des tables (safe=True = ne supprime pas les tables existantes)
+        await Tortoise.generate_schemas(safe=True)
+        print("✅ Tables créées/mises à jour!")
 
-    # Génération des tables (safe=True = ne supprime pas les tables existantes)
-    await Tortoise.generate_schemas(safe=True)
-    print("✅ Tables créées/mises à jour!")
-
-    await Tortoise.close_connections()
-    print("🎯 Migration terminée!")
+        await Tortoise.close_connections()
+        print("🎯 Migration terminée!")
+        
+    except Exception as e:
+        print(f"❌ Erreur lors de la migration: {str(e)}")
+        raise
 
 
 async def reset_database():

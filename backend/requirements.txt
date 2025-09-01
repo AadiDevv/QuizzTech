@@ -1,23 +1,44 @@
-fastapi
-uvicorn[standard]
-httpx
-aiohttp
-python-dotenv
-ipython
-black
-isort
-pytest
-tortoise-orm[asyncpg]
-email-validator
-dnspython
-disposable-email-domains
-bcrypt==4.0.1
-python-jose[cryptography]
-python-multipart
+# =============================================================================
+# DEPENDANCES PYTHON - Backend FastAPI
+# =============================================================================
+
+# Framework web
+fastapi==0.116.1
+uvicorn[standard]==0.35.0
+starlette==0.47.2
+
+# HTTP clients
+httpx==0.28.1
+aiohttp==3.12.15
+
+# Base de données
+tortoise-orm[asyncpg]==0.25.1
+asyncpg==0.30.0
+aerich==0.9.1
+
+# Authentification et sécurité
+python-jose[cryptography]==3.5.0
 passlib[bcrypt]==1.7.4
-pytest
-pytest-asyncio
-pytest-cov
-aerich
-tomlkit
-mypy
+bcrypt==4.0.1
+python-multipart==0.0.20
+
+# Validation et email
+email-validator==2.2.0
+dnspython==2.7.0
+disposable-email-domains==0.0.128
+
+# Utilitaires
+python-dotenv==1.1.1
+pydantic==2.11.7
+
+# Tests
+pytest==8.4.1
+pytest-asyncio==1.1.0
+pytest-cov==6.2.1
+
+# Développement
+ipython==9.4.0
+black==25.1.0
+isort==6.0.1
+mypy==1.17.1
+tomlkit==0.13.3
