@@ -69,26 +69,6 @@ export async function getQuiz(params?: { category?: string; difficulty?: string 
   return res.json() as Promise<QuizResponse>;
 }
 
-export async function submitAnswer(
-  quizId: string,
-  questionIndex: number,                 // index 0-based
-  userAnswer: "A" | "B" | "C" | "D" | "E" | "F"
-) {
-  const url = buildApiUrl(`/quiz/${encodeURIComponent(quizId)}/answer`);
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      question_id: questionIndex,
-      user_answer: userAnswer,
-    }),
-  });
-
-  const text = await res.text().catch(() => "");
-  if (!res.ok) throw new Error(`Submit error ${res.status}: ${text || res.statusText}`);
-  return text ? JSON.parse(text) : null;
-}
-
 // modif Hamid: NOUVEAU - Fonction pour soumettre les résultats finaux
 export async function submitQuizResults(results: QuizFinalResult) {
   console.log('🔍 submitQuizResults() appelée avec:', results); // modif Hamid: Debug log

@@ -1,27 +1,12 @@
 // src/screens/QuizScreen.tsx
-import React, { useState, useEffect, useMemo, useContext } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ScrollView, Text, View, TouchableOpacity } from 'react-native';
-import { getQuiz, submitAnswer, submitQuizResults, QuizResponse, QuizFinalResult } from '../services/quizService';
-import { AuthContext } from "../context/AuthContext";
+import { getQuiz, submitQuizResults, QuizResponse, QuizFinalResult } from '../services/quizService';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from "../styles/theme";
 import { styles } from "../styles/styles";
 
-function normalizeCorrectAnswer(v: string | null | undefined): "A"|"B"|"C"|"D"|"E"|"F"|null {
-  const m = (v || "").match(/answer_([a-f])/i);
-  return m ? (m[1].toUpperCase() as any) : null;
-}
-
-function keyToLetter(key: string): "A"|"B"|"C"|"D"|"E"|"F" {
-  const map: Record<string, "A"|"B"|"C"|"D"|"E"|"F"> = {
-    answer_a: "A", answer_b: "B", answer_c: "C", 
-    answer_d: "D", answer_e: "E", answer_f: "F"
-  };
-  return map[key] || "A";
-}
-
 export default function QuizScreen({ route, navigation }: any) {
-  const { token } = useContext(AuthContext);
   const { category: routeCategory, difficulty: routeDifficulty } = route.params || {};
   const [category, setCategory] = useState(routeCategory);
   const [difficulty, setDifficulty] = useState(routeDifficulty);
@@ -31,14 +16,11 @@ export default function QuizScreen({ route, navigation }: any) {
 
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [answered, setAnswered] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
-  const [serverCorrectLetter, setServerCorrectLetter] = useState<string | null>(null);
-  const [serverFeedback, setServerFeedback] = useState<string | null>(null);
   const [score, setScore] = useState(0);
-  
-  // Gestion du chrono
+
+  // Chrono
   const [startTime, setStartTime] = useState<Date | null>(null);
   const [endTime, setEndTime] = useState<Date | null>(null);
   const [isQuizFinished, setIsQuizFinished] = useState(false);
@@ -73,16 +55,13 @@ export default function QuizScreen({ route, navigation }: any) {
       setSelectedKey(null);
       setAnswered(false);
       setIsCorrect(null);
-      setServerCorrectLetter(null);
-      setServerFeedback(null);
       setScore(0);
       setStartTime(new Date());
       setEndTime(null);
       setIsQuizFinished(false);
 
-      // 🔄 Reset chrono
       setNow(new Date());
-      if (timerId) clearInterval(timerId); // arrête l'ancien interval
+      if (timerId) clearInterval(timerId);
       const t = setInterval(() => setNow(new Date()), 1000);
       setTimerId(t);
     } catch (e: any) {
@@ -100,30 +79,20 @@ export default function QuizScreen({ route, navigation }: any) {
 
   useEffect(() => { load(); }, [category, difficulty]);
 
-  async function handleValidate() {
+  function handleValidate() {
     if (!quiz || !currentQuestion || !selectedKey) return;
-    setIsSubmitting(true);
-    setError(null);
-    try {
-      const letter = keyToLetter(selectedKey);
-      const resp = await submitAnswer(quiz.quiz_id, questionIndex, letter);
 
-      setAnswered(true);
-      setIsCorrect(!!resp?.is_correct);
-      setServerCorrectLetter(normalizeCorrectAnswer(resp?.correct_answer));
-      setServerFeedback(resp?.feedback ?? null);
-      if (resp?.is_correct) setScore((s) => s + 1);
+    const correctKey = `${selectedKey}_correct` as keyof typeof currentQuestion.correct_answers;
+    const isCorrectAnswer = currentQuestion.correct_answers?.[correctKey] === "true";
 
-      const total = quiz.questions.length;
-      const isLast = questionIndex === total - 1;
+    setAnswered(true);
+    setIsCorrect(isCorrectAnswer);
 
-      if (isLast) {
-        finishQuiz();
-      }
-    } catch (e: any) {
-      setError(e?.message ?? "Erreur soumission");
-    } finally {
-      setIsSubmitting(false);
+    if (isCorrectAnswer) setScore((s) => s + 1);
+
+    const total = quiz.questions.length;
+    if (questionIndex === total - 1) {
+      finishQuiz();
     }
   }
 
@@ -153,9 +122,7 @@ export default function QuizScreen({ route, navigation }: any) {
 
   const handleQuitDirect = () => {
     if (startTime && questionIndex > 0) {
-      finishQuiz().finally(() => {
-        navigation.navigate('Home');
-      });
+      finishQuiz().finally(() => navigation.navigate('Home'));
     } else {
       navigation.navigate('Home');
     }
@@ -164,15 +131,11 @@ export default function QuizScreen({ route, navigation }: any) {
   function handleNext() {
     if (!quiz) return;
     const total = quiz.questions.length;
-    const isLast = questionIndex === total - 1;
-
-    if (!isLast) {
+    if (questionIndex < total - 1) {
       setQuestionIndex((i) => i + 1);
       setSelectedKey(null);
       setAnswered(false);
       setIsCorrect(null);
-      setServerCorrectLetter(null);
-      setServerFeedback(null);
     }
   }
 
@@ -241,11 +204,7 @@ export default function QuizScreen({ route, navigation }: any) {
                   const isSelected = selectedKey === key;
                   const isSelectedAndWrong = answered && isSelected && !isCorrect;
                   const correctKey = `${key}_correct` as keyof typeof currentQuestion.correct_answers;
-                  const isCorrectByQuestion =
-                    answered && currentQuestion.correct_answers?.[correctKey] === "true";
-                  const isCorrectByServer =
-                    answered && serverCorrectLetter === keyToLetter(key);
-                  const isCorrectAnswer = isCorrectByQuestion || isCorrectByServer;
+                  const isCorrectByQuestion = answered && currentQuestion.correct_answers?.[correctKey] === "true";
 
                   return (
                     <TouchableOpacity
@@ -255,18 +214,16 @@ export default function QuizScreen({ route, navigation }: any) {
                           padding: 14,
                           borderRadius: 12,
                           marginVertical: 6,
-                          backgroundColor: isSelected
-                            ? "#e3f2fd"
-                            : "white", // 🔹 fond plus clair
+                          backgroundColor: isSelected ? "#e3f2fd" : "white",
                           shadowColor: "#000",
                           shadowOpacity: 0.1,
                           shadowRadius: 4,
                           shadowOffset: { width: 0, height: 2 },
-                          elevation: 3, // pour Android
-                          borderWidth: (isSelectedAndWrong || isCorrectAnswer) ? 2 : 1,
+                          elevation: 3,
+                          borderWidth: (isSelectedAndWrong || isCorrectByQuestion) ? 2 : 1,
                           borderColor: isSelectedAndWrong
                             ? theme.colors.danger
-                            : isCorrectAnswer
+                            : isCorrectByQuestion
                               ? theme.colors.success
                               : isSelected
                                 ? theme.colors.primary
@@ -276,22 +233,18 @@ export default function QuizScreen({ route, navigation }: any) {
                       onPress={() => !answered && setSelectedKey(key)}
                       disabled={answered}
                     >
-                      <Text style={{ fontSize: 20, fontWeight: "400" }}>
-                        {label}
-                      </Text>
+                      <Text style={{ fontSize: 20, fontWeight: "400" }}>{label}</Text>
                     </TouchableOpacity>
                   );
                 })}
 
               {!answered ? (
                 <TouchableOpacity
-                  style={[styles.buttonAuth, (!selectedKey || isSubmitting) && styles.buttonDisabled]}
+                  style={[styles.buttonAuth, !selectedKey && styles.buttonDisabled]}
                   onPress={handleValidate}
-                  disabled={!selectedKey || isSubmitting}
+                  disabled={!selectedKey}
                 >
-                  <Text style={styles.buttonText}>
-                    {isSubmitting ? "Validation..." : "Valider"}
-                  </Text>
+                  <Text style={styles.buttonText}>Valider</Text>
                 </TouchableOpacity>
               ) : (
                 <View style={{ marginTop: 10 }}>
@@ -304,10 +257,9 @@ export default function QuizScreen({ route, navigation }: any) {
                   >
                     {isCorrect
                       ? "✅ Bonne réponse !"
-                      : `❌ Mauvaise réponse.${serverCorrectLetter ? ` (Bonne : ${serverCorrectLetter})` : ""}`}
+                      : "❌ Mauvaise réponse."}
                   </Text>
-                  <Text>{currentQuestion.explanation}</Text>
-                  {serverFeedback ? <Text style={{ marginBottom: 6 }}>{serverFeedback}</Text> : null}
+                  <Text style={{ fontSize: 16, marginBottom: 25}}>{currentQuestion.explanation}</Text>
                   {!isLast && (
                     <TouchableOpacity style={styles.buttonAuth} onPress={handleNext}>
                       <Text style={styles.buttonText}>Question suivante</Text>

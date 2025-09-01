@@ -114,12 +114,12 @@ export const styles = StyleSheet.create({
 },
 
 quizInfoText: {
-  fontSize: 14,
+  fontSize: 16,
   color: theme.colors.text,
 },
 
 quizInfoScore: {
-  fontSize: 14,
+  fontSize: 16,
   fontWeight: 'bold',
   color: theme.colors.success, // vert pour le score
 },
@@ -128,17 +128,18 @@ quizInfoTimer: {
   flexDirection: 'row',
   alignItems: 'center',
   backgroundColor: '#e3f2fd',
-  paddingHorizontal: 8,
   paddingVertical: 4,
+  paddingHorizontal: 6, // ajouter un peu d'espace horizontal
   borderRadius: theme.borderRadius.md,
+  maxWidth: 80, // limite la largeur
+  justifyContent: 'center',
 },
 
 quizInfoTimerText: {
-  fontSize: 14,
+  fontSize: 14, // plutôt que 1
   marginLeft: 4,
   color: theme.colors.primary,
   fontWeight: '600',
 },
-
 
 });
