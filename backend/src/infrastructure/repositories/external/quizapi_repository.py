@@ -15,10 +15,11 @@ class QuizExternalApiRepository(QuizRepositoryInterface):
         self.api_key = os.getenv("QUIZ_API_KEY")
 
     async def fetch_questions(
-        self, category: str, difficulty: str, limit: int
+        self, category: str, difficulty: str, limit: int, is_tag: bool = False
     ) -> List[Dict[str, Any]]:
         """
         Couche Infrastructure : Appel à l'API externe QuizAPI.io
+        Gère automatiquement si la demande doit être passée comme category ou tag
         """
         if not self.api_key:
             raise ValueError(
@@ -28,9 +29,14 @@ class QuizExternalApiRepository(QuizRepositoryInterface):
         headers = {"X-Api-Key": self.api_key}
         params = {
             "limit": limit,
-            "category": category,
             "difficulty": difficulty.lower(),  # L'API veut lowercase
         }
+        
+        # Ajouter le bon paramètre selon le type
+        if is_tag:
+            params["tags"] = category  # Utiliser "tags" pour les tags
+        else:
+            params["category"] = category  # Utiliser "category" pour les catégories
 
         async with httpx.AsyncClient() as client:
             response = await client.get(self.api_url, headers=headers, params=params)
