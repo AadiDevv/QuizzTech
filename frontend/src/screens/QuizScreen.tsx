@@ -198,9 +198,24 @@ export default function QuizScreen({ route, navigation }: any) {
         </View>
       ) : (
         <View>
-          <Text style={styles.title}>
+          <Text style={[styles.title, { textAlign: "center" }]}>
             Quiz {category} - {difficulty}
           </Text>
+
+          <View style={{ 
+            height: 10, 
+            backgroundColor: "#ddd", 
+            borderRadius: 5, 
+            overflow: "hidden", 
+            marginVertical: 10 
+          }}>
+            <View style={{ 
+              height: "100%", 
+              width: `${((questionIndex + 1) / total) * 100}%`, 
+              backgroundColor: theme.colors.primary 
+            }} />
+          </View>
+
           <View style={styles.quizInfoContainer}>
             <Text style={styles.quizInfoText}>
               Question {questionIndex + 1}/{total}
@@ -216,7 +231,7 @@ export default function QuizScreen({ route, navigation }: any) {
 
           {currentQuestion ? (
             <View>
-              <Text style={styles.subtitle}>
+              <Text style={[styles.subtitle, { fontSize: 20, fontWeight: "bold" }]}>
                 {currentQuestion.question}
               </Text>
 
@@ -236,10 +251,19 @@ export default function QuizScreen({ route, navigation }: any) {
                     <TouchableOpacity
                       key={key}
                       style={[
-                        styles.input,
                         {
-                          backgroundColor: isSelected ? "#e3f2fd" : theme.colors.background,
-                          borderWidth: (isSelectedAndWrong || isCorrectAnswer) ? 2 : isSelected ? 2 : 1,
+                          padding: 14,
+                          borderRadius: 12,
+                          marginVertical: 6,
+                          backgroundColor: isSelected
+                            ? "#e3f2fd"
+                            : "white", // 🔹 fond plus clair
+                          shadowColor: "#000",
+                          shadowOpacity: 0.1,
+                          shadowRadius: 4,
+                          shadowOffset: { width: 0, height: 2 },
+                          elevation: 3, // pour Android
+                          borderWidth: (isSelectedAndWrong || isCorrectAnswer) ? 2 : 1,
                           borderColor: isSelectedAndWrong
                             ? theme.colors.danger
                             : isCorrectAnswer
@@ -252,7 +276,9 @@ export default function QuizScreen({ route, navigation }: any) {
                       onPress={() => !answered && setSelectedKey(key)}
                       disabled={answered}
                     >
-                      <Text>{keyToLetter(key)}. {label}</Text>
+                      <Text style={{ fontSize: 20, fontWeight: "400" }}>
+                        {label}
+                      </Text>
                     </TouchableOpacity>
                   );
                 })}
