@@ -10,7 +10,11 @@ class QuizRepositoryInterface(ABC):
 
     @abstractmethod
     async def fetch_questions(
-        self, category: str, difficulty: str, limit: int
+        self, category: str, difficulty: str, limit: int, is_tag: bool = False
     ) -> List[Dict[str, Any]]:
-        """Récupère des questions selon les critères donnés"""
+        """
+        Récupère des questions selon les critères donnés
+        - category: la valeur demandée par le client
+        - is_tag: True si category doit être passé comme tag à l'API, False comme category
+        """
         pass

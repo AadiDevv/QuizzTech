@@ -2,29 +2,37 @@
 # Règles métier : catégories et difficultés valides dans notre domaine
 
 QUIZ_CATEGORIES = [
-    "Linux",
-    "BASH",
-    "PHP",
+    "SQL",
+    "CMS",
+    "Code",
+    "DevOps",
+]
+
+QUIZ_TAGS = [
+    "Apache Kafka",
+    "Bash",
+    "Cpanel",
+    "Django",
     "Docker",
     "HTML",
-    "Postgres",
-    "MySQL",
-    "Laravel",
-    "Kubernetes",
     "JavaScript",
-    "Python",
-    "Openshift",
-    "Terraform",
-    "React",
-    "Django",
-    "cPanel",
-    "Ubuntu",
-    "nodeJS",
-    "WordPress",
+    "Kubernetes",
+    "Laravel",
+    "Linux",
+    "MySQL",
     "Next.js",
+    "nodeJS",
+    "OpenShift",
+    "PHP",
+    "Postgres",
+    "Python",
+    "React",
+    "Terraform",
+    "Ubuntu",
     "VueJS",
-    "Apache Kafka",
+    "WordPress",
 ]
+
 
 QUIZ_DIFFICULTIES = ["Easy", "Medium", "Hard"]
 

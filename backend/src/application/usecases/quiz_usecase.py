@@ -2,6 +2,7 @@
 import uuid
 from domain.value_objects.quiz_constants import (
     QUIZ_CATEGORIES,
+    QUIZ_TAGS,
     QUIZ_DIFFICULTIES,
     QUIZ_FORMAT,
 )
@@ -11,6 +12,7 @@ from application.interfaces.quiz_repository_interface import QuizRepositoryInter
 class QuizUseCase:
     def __init__(self, quiz_repository: QuizRepositoryInterface):
         self.valid_categories = QUIZ_CATEGORIES
+        self.valid_tags = QUIZ_TAGS
         self.valid_difficulties = QUIZ_DIFFICULTIES
         self.questions_per_quiz = QUIZ_FORMAT["questions_per_quiz"]
         self.quiz_repository = quiz_repository  # Interface pour orchestration abstraite
@@ -20,11 +22,13 @@ class QuizUseCase:
     async def create_quiz(self, category: str, difficulty: str = "Easy"):
         """
         Règle métier : Créer un quiz standard de 15 questions
+        Le client demande une "catégorie" mais celle-ci peut être soit une category soit un tag dans l'API
         """
-        # 1. Validation métier
-        if category not in self.valid_categories:
+        # 1. Validation métier - vérifier que la demande du client est supportée
+        if category not in self.valid_categories and category not in self.valid_tags:
+            all_available = list(self.valid_categories) + list(self.valid_tags)
             raise ValueError(
-                f"Catégorie non supportée. Disponibles : {self.valid_categories}"
+                f"Catégorie non supportée. Disponibles : {all_available}"
             )
 
         if difficulty not in self.valid_difficulties:
@@ -32,12 +36,18 @@ class QuizUseCase:
                 f"Difficulté non supportée. Utilisez : {self.valid_difficulties}"
             )
 
-        # 2. Génération ID unique
+        # 2. Déterminer si c'est une category ou un tag dans l'API QuizAPI.io
+        is_tag = category in self.valid_tags
+        
+        # 3. Génération ID unique
         quiz_id = str(uuid.uuid4())
 
-        # 3. Orchestration abstraite : demander des questions sans connaître l'implémentation
+        # 4. Orchestration abstraite : demander des questions avec le bon paramètre
         questions = await self.quiz_repository.fetch_questions(
-            category=category, difficulty=difficulty, limit=self.questions_per_quiz
+            category=category, 
+            difficulty=difficulty, 
+            limit=self.questions_per_quiz,
+            is_tag=is_tag  # Indiquer au repository si c'est un tag ou une category
         )
 
         # 4. Stockage simple en mémoire
