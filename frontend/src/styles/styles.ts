@@ -5,7 +5,7 @@ export const styles = StyleSheet.create({
   // === STYLES EXISTANTS (gardés intacts) ===
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: theme.colors.background,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
@@ -110,6 +110,7 @@ export const styles = StyleSheet.create({
   alignItems: 'center',
   marginBottom: 16,
   paddingHorizontal: 8,
+  backgroundColor:theme.colors.background
 },
 
 quizInfoText: {
@@ -138,5 +139,6 @@ quizInfoTimerText: {
   color: theme.colors.primary,
   fontWeight: '600',
 },
+
 
 });
