@@ -7,6 +7,7 @@ class Category:
     id: int
     name: str
     source: str
+    isTag: bool
     external_id: Optional[int]
     user_attemps_nb: Optional[int] = None
 

@@ -17,8 +17,10 @@ class TypeUseCase:
                 id=cat.id,
                 name=cat.name,
                 source=cat.source,
+                isTag=cat.isTag,
                 external_id=cat.external_id,
                 user_attemps_nb=cat.user_attemps_nb
+
             )
             for cat in cats
         ]

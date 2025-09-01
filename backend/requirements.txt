@@ -1,6 +1,7 @@
 fastapi
 uvicorn[standard]
 httpx
+aiohttp
 python-dotenv
 ipython
 black
