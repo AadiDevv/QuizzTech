@@ -14,7 +14,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copie du code source uniquement
 COPY src/ src/
-COPY migrate.py .
 
 # Variables d'environnement pour le développement
 ENV PORT=8000
