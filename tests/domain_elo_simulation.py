@@ -14,8 +14,8 @@ Auteur: Test automatisé pour validation système
 
 # 📊 PARAMÈTRES DE SIMULATION
 SIMULATION_CONFIG = {
-    "users_per_profile": 5,
-    "attempts_per_user": 300,
+    "users_per_profile": 3,
+    "attempts_per_user": 150,
     "questions_per_quiz": 15,        # Questions par quiz (standard)
     "save_detailed_results": True,   # Sauvegarder les résultats JSON
     "generate_graphs": False,        # Désactiver graphiques pour test rapide

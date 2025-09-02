@@ -1489,6 +1489,201 @@ class AdvancedEloSimulator:
         
         print(f"\n📁 Fichiers générés dans: {self.output_dir}")
         print("="*80)
+    
+    def print_analysis_tables(self):
+        """Affiche des tableaux d'analyse détaillés comme dans domain_elo_simulation"""
+        if not self.simulation_results:
+            print("❌ Aucune donnée pour les tableaux d'analyse")
+            return
+        
+        print("\n" + "="*80)
+        print("📊 TABLEAUX D'ANALYSE DÉTAILLÉE")
+        print("="*80)
+        
+        # 1. Statistiques globales
+        self._print_global_stats_table()
+        
+        # 2. Analyse par profil
+        self._print_profile_analysis_table()
+        
+        # 3. Analyse par difficulté
+        self._print_difficulty_analysis_table()
+        
+        # 4. Corrélation et convergence
+        self._print_correlation_convergence_table()
+        
+        print("="*80)
+    
+    def _print_global_stats_table(self):
+        """Tableau des statistiques globales"""
+        results = self.simulation_results
+        
+        total_users = len(results)
+        final_elos = [r["final_elo"] for r in results]
+        elo_changes = [r["elo_change"] for r in results]
+        success_rates = [r["success_rate"] for r in results]
+        
+        avg_elo = statistics.mean(final_elos)
+        median_elo = statistics.median(final_elos)
+        std_elo = statistics.stdev(final_elos) if len(final_elos) > 1 else 0
+        min_elo = min(final_elos)
+        max_elo = max(final_elos)
+        elo_range = max_elo - min_elo
+        avg_change = statistics.mean(elo_changes)
+        avg_success = statistics.mean(success_rates)
+        
+        print(f"\n📊 STATISTIQUES GLOBALES:")
+        print(f"{'Métrique':<25} {'Valeur':<12} {'Interprétation'}")
+        print("-" * 65)
+        print(f"{'Utilisateurs':<25} {total_users:<12} {'Population simulée'}")
+        print(f"{'Elo final moyen':<25} {avg_elo:<12.1f} {'Rating moyen atteint'}")
+        print(f"{'Médiane Elo':<25} {median_elo:<12.1f} {'Valeur centrale'}")
+        print(f"{'Écart-type Elo':<25} {std_elo:<12.1f} {'Variabilité système'}")
+        print(f"{'Range Elo':<25} {elo_range:<12.1f} {'Écart min-max'}")
+        print(f"{'Changement moyen':<25} {avg_change:<+12.1f} {'Progression moyenne'}")
+        print(f"{'Réussite moyenne':<25} {avg_success:<12.1f}% {'Performance globale'}")
+    
+    def _print_profile_analysis_table(self):
+        """Tableau d'analyse par profil utilisateur"""
+        print(f"\n👥 ANALYSE PAR PROFIL D'UTILISATEUR:")
+        print(f"{'Profil':<12} {'Nb':<4} {'Elo Final':<12} {'Δ Elo':<10} {'Réussite':<10} {'XP Total':<10} {'Stabilité'}")
+        print("-" * 80)
+        
+        profile_data = {}
+        
+        # Regrouper par profil
+        for profile_name in USER_PROFILES.keys():
+            profile_results = [r for r in self.simulation_results if r["profile"] == profile_name]
+            if not profile_results:
+                continue
+                
+            final_elos = [r["final_elo"] for r in profile_results]
+            elo_changes = [r["elo_change"] for r in profile_results]
+            success_rates = [r["success_rate"] for r in profile_results]
+            total_xps = [r["total_xp"] for r in profile_results]
+            
+            # Calculer la stabilité (inverse du coefficient de variation)
+            avg_elo = statistics.mean(final_elos)
+            std_elo = statistics.stdev(final_elos) if len(final_elos) > 1 else 0
+            stability = (1 - (std_elo / avg_elo)) * 100 if avg_elo > 0 else 0
+            
+            profile_data[profile_name] = {
+                'count': len(profile_results),
+                'avg_elo': avg_elo,
+                'avg_change': statistics.mean(elo_changes),
+                'avg_success': statistics.mean(success_rates),
+                'avg_xp': statistics.mean(total_xps),
+                'stability': stability
+            }
+        
+        # Trier par Elo décroissant
+        sorted_profiles = sorted(profile_data.items(), key=lambda x: x[1]['avg_elo'], reverse=True)
+        
+        for profile_name, stats in sorted_profiles:
+            stability_text = f"{stats['stability']:.1f}%"
+            print(f"{profile_name:<12} {stats['count']:<4} {stats['avg_elo']:<12.1f} "
+                  f"{stats['avg_change']:<+10.1f} {stats['avg_success']:<10.1f}% "
+                  f"{stats['avg_xp']:<10.0f} {stability_text}")
+        
+        # Calcul des écarts entre profils adjacents
+        print(f"\n📏 ÉCARTS ENTRE PROFILS ADJACENTS:")
+        for i in range(len(sorted_profiles) - 1):
+            current = sorted_profiles[i]
+            next_profile = sorted_profiles[i + 1]
+            gap = current[1]['avg_elo'] - next_profile[1]['avg_elo']
+            status = "✅" if gap >= 50 else "⚠️" if gap >= 30 else "❌"
+            print(f"   {status} {current[0]} → {next_profile[0]}: {gap:.0f} points")
+    
+    def _print_difficulty_analysis_table(self):
+        """Tableau d'analyse par difficulté"""
+        print(f"\n⚡ ANALYSE PAR NIVEAU DE DIFFICULTÉ:")
+        print(f"{'Difficulté':<12} {'Factor':<8} {'Nb':<4} {'Elo Final':<12} {'Δ Elo':<10} {'Réussite':<10} {'Rating Théo':<12} {'Écart'}")
+        print("-" * 90)
+        
+        # Créer les difficultés avec les données actuelles
+        difficulties_data = []
+        for diff_name, diff_config in DIFFICULTY_CONFIG.items():
+            diff_results = [r for r in self.simulation_results if r["difficulty_factor"] == diff_config["xp_factor"]]
+            if not diff_results:
+                continue
+            
+            final_elos = [r["final_elo"] for r in diff_results]
+            elo_changes = [r["elo_change"] for r in diff_results]
+            success_rates = [r["success_rate"] for r in diff_results]
+            
+            expected_rating = 1500 + (diff_config["xp_factor"] - 1.0) * 200
+            avg_elo = statistics.mean(final_elos)
+            deviation = avg_elo - expected_rating
+            
+            difficulties_data.append({
+                'name': diff_config["name"],
+                'factor': diff_config["xp_factor"],
+                'count': len(diff_results),
+                'avg_elo': avg_elo,
+                'avg_change': statistics.mean(elo_changes),
+                'avg_success': statistics.mean(success_rates),
+                'expected_rating': expected_rating,
+                'deviation': deviation
+            })
+        
+        # Trier par facteur de difficulté
+        difficulties_data.sort(key=lambda x: x['factor'])
+        
+        for diff in difficulties_data:
+            deviation_status = "✅" if abs(diff['deviation']) < 50 else "⚠️"
+            print(f"{diff['name']:<12} {diff['factor']:<8.1f} {diff['count']:<4} "
+                  f"{diff['avg_elo']:<12.1f} {diff['avg_change']:<+10.1f} "
+                  f"{diff['avg_success']:<10.1f}% {diff['expected_rating']:<12.1f} "
+                  f"{deviation_status} {diff['deviation']:+.0f}")
+    
+    def _print_correlation_convergence_table(self):
+        """Tableau de corrélation et convergence"""
+        print(f"\n🎯 MÉTRIQUES DE PERFORMANCE SYSTÈME:")
+        print(f"{'Métrique':<30} {'Valeur':<12} {'Seuil':<12} {'Status':<8} {'Qualité'}")
+        print("-" * 80)
+        
+        # Récupérer les métriques calculées
+        if "performance_elo_correlation" in self.metrics:
+            corr_metric = self.metrics["performance_elo_correlation"]
+            corr_value = corr_metric.value
+            corr_status = "✅" if corr_value >= 0.7 else "⚠️" if corr_value >= 0.5 else "❌"
+            corr_quality = "Excellente" if corr_value >= 0.9 else "Forte" if corr_value >= 0.7 else "Modérée" if corr_value >= 0.5 else "Faible"
+            print(f"{'Corrélation Performance-Elo':<30} {corr_value:<12.3f} {'≥0.700':<12} {corr_status:<8} {corr_quality}")
+        
+        if "profile_separation" in self.metrics:
+            sep_metric = self.metrics["profile_separation"]
+            sep_value = sep_metric.value
+            sep_status = "✅" if sep_value >= 50 else "⚠️" if sep_value >= 30 else "❌"
+            sep_quality = "Excellente" if sep_value >= 60 else "Bonne" if sep_value >= 50 else "Modérée" if sep_value >= 30 else "Insuffisante"
+            print(f"{'Séparation Profils (pts)':<30} {sep_value:<12.1f} {'≥50.0':<12} {sep_status:<8} {sep_quality}")
+        
+        if "convergence_volatility" in self.metrics:
+            vol_metric = self.metrics["convergence_volatility"]
+            vol_value = vol_metric.value
+            vol_status = "✅" if vol_value <= 20 else "⚠️" if vol_value <= 35 else "❌"
+            vol_quality = "Excellente" if vol_value <= 10 else "Bonne" if vol_value <= 20 else "Modérée" if vol_value <= 35 else "Faible"
+            print(f"{'Volatilité Convergence (pts)':<30} {vol_value:<12.1f} {'≤20.0':<12} {vol_status:<8} {vol_quality}")
+        
+        if "competitiveness_balance" in self.metrics:
+            balance_metric = self.metrics["competitiveness_balance"]
+            balance_value = balance_metric.value
+            balance_status = "✅" if 250 <= balance_value <= 400 else "⚠️"
+            balance_quality = "Optimal" if 300 <= balance_value <= 350 else "Bon" if 250 <= balance_value <= 400 else "Déséquilibré"
+            print(f"{'Range Elo Global (pts)':<30} {balance_value:<12.1f} {'250-400':<12} {balance_status:<8} {balance_quality}")
+        
+        if "user_engagement" in self.metrics:
+            eng_metric = self.metrics["user_engagement"]
+            eng_value = eng_metric.value * 100  # Convertir en pourcentage
+            eng_status = "✅" if eng_value >= 70 else "⚠️" if eng_value >= 50 else "❌"
+            eng_quality = "Élevé" if eng_value >= 70 else "Modéré" if eng_value >= 50 else "Faible"
+            print(f"{'Engagement Utilisateur (%)':<30} {eng_value:<12.1f} {'≥70.0':<12} {eng_status:<8} {eng_quality}")
+        
+        # Résumé de la santé globale
+        quality = self._assess_system_quality()
+        health_status = "✅" if quality["score"] >= 70 else "⚠️" if quality["score"] >= 50 else "❌"
+        print(f"{'Score Global Système':<30} {quality['score']:<12.0f} {'≥70':<12} {health_status:<8} {quality['grade']}")
+        
+        print(f"\n🏆 CERTIFICATION: {quality['certification'].replace('_', ' ').title()}")
 
 # =============================================================================
 # CONFIGURATIONS PRÉDÉFINIES
@@ -1575,8 +1770,9 @@ def main(config_name: str = "standard"):
         # Exécution de la simulation
         report = simulator.run_comprehensive_simulation()
         
-        # Affichage du rapport
+        # Affichage du rapport avec tableaux
         simulator.print_detailed_report()
+        simulator.print_analysis_tables()
         
         return 0
         
