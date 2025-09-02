@@ -76,7 +76,7 @@ class UserStatsUseCase:
         if attempt.user.id is None:
             raise ValueError("L'ID utilisateur est requis pour mettre à jour les stats")
         
-        response_object: Dict[str, Union[UserStats, bool]] = {
+        response_object: Dict[str, Union[UserStats, bool, None]] = {
             "stat": None,
             "is_created": False,
         }
@@ -104,9 +104,10 @@ class UserStatsUseCase:
             )
             response_object["is_created"] = True
         # Recalculer niveau
-        new_level = await self.level_repo.get_level_by_xp(response_object["stat"].total_xp)
-        if new_level:
-            response_object["stat"].level = new_level
+        if response_object["stat"] and isinstance(response_object["stat"], UserStats):
+            new_level = await self.level_repo.get_level_by_xp(response_object["stat"].total_xp)
+            if new_level:
+                response_object["stat"].level = new_level
 
         
         return response_object
@@ -140,6 +141,7 @@ class UserStatsUseCase:
                 name=stats.category.name,
                 source=stats.category.source,
                 external_id=stats.category.external_id,
+                isTag=stats.category.isTag,
                 user_attemps_nb=stats.category.user_attemps_nb
             ) if stats.category else None,
             difficulty=DifficultyResponseDTO(

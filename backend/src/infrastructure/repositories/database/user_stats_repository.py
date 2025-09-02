@@ -150,19 +150,22 @@ class UserStatsRepository(IUserStatsRepository):
         #         to_create.append(stats)
         
         # Bulk create
-        created_stats = []
+        created_stats: List[UserStats] = []
         if stats_to_create:
             models_to_create = [
                 self._convert_to_model(s)
                 for s in stats_to_create
             ]
             created_models = await UserStatsModel.bulk_create(models_to_create)
-            created_stats = [self._convert_to_entity(
-                await UserStatsModel.get(id=model.id).prefetch_related('user', 'category', 'difficulty', 'level')
-            ) for model in (created_models or [])]
+            if created_models:
+                created_stats = [
+                    self._convert_to_entity(
+                        await UserStatsModel.get(id=model.id).prefetch_related('user', 'category', 'difficulty', 'level')
+                    ) for model in created_models
+                ]
         
         # Bulk update
-        updated_stats = []
+        updated_stats: List[UserStats] = []
         if stats_to_update:
             # Utilisation de bulk_update pour optimiser
             await UserStatsModel.bulk_update(
@@ -203,7 +206,8 @@ class UserStatsRepository(IUserStatsRepository):
                 id=stats_model.category.id,
                 name=stats_model.category.name,
                 source=stats_model.category.source,
-                external_id=stats_model.category.external_id
+                external_id=stats_model.category.external_id,
+                isTag=stats_model.category.isTag
             )
         
         # Convertir Difficulty (peut être None)

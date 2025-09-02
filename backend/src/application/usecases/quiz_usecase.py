@@ -17,7 +17,7 @@ class QuizUseCase:
         self.questions_per_quiz = QUIZ_FORMAT["questions_per_quiz"]
         self.quiz_repository = quiz_repository  # Interface pour orchestration abstraite
         # Stockage temporaire simple en mémoire
-        self.quiz_sessions = {}
+        self.quiz_sessions: dict[str, dict] = {}
 
     async def create_quiz(self, category: str, difficulty: str = "Easy"):
         """

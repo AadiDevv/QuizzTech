@@ -195,7 +195,7 @@ class AuthUseCase:
             "message": delete_result.message,
             "deleted_count": delete_result.deleted_count
         }
-    async def update_user(self, user  : User) -> dict:
+    async def update_user(self, user  : User) -> User:
         """
         Met à jour un utilisateur par son ID
         """

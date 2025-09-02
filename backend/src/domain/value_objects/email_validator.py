@@ -62,8 +62,8 @@ class EmailValidator:
         Returns:
             EmailValidationResult avec tous les détails
         """
-        errors = []
-        warnings = []
+        errors: list[str] = []
+        warnings: list[str] = []
         normalized_email = None
 
         # 1. Validation de base (format)

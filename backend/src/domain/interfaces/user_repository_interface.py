@@ -11,12 +11,12 @@ class IUserRepository(ABC):
     """
 
     @abstractmethod
-    async def find_by_id(self, user_id: int) -> User:
+    async def find_by_id(self, user_id: int) -> Optional[User]:
         """Récupère un utilisateur par son ID"""
         pass
 
     @abstractmethod
-    async def find_by_email(self, email: str) -> User:
+    async def find_by_email(self, email: str) -> Optional[User]:
         """Récupère un utilisateur par son email"""
         pass
 
@@ -26,7 +26,7 @@ class IUserRepository(ABC):
         pass
 
     @abstractmethod
-    async def find_by_username(self, username: str) -> User:
+    async def find_by_username(self, username: str) -> Optional[User]:
         """Récupère un utilisateur par son username"""
         pass
 

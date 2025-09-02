@@ -96,6 +96,7 @@ class UserQuizAttemptRepository(IUserQuizAttemptRepository):
             name=model.category.name,
             source=model.category.source,
             external_id=model.category.external_id,
+            isTag=model.category.isTag,
         )
 
         # Convertir Difficulty

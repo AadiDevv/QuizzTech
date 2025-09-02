@@ -79,7 +79,7 @@ class TypeRepository(ITypeRepository):
         )
 
     #   Update
-    async def cat_update(self, category: Category) -> Category:
+    async def cat_update(self, category: Category) -> Optional[Category]:
         async with in_transaction() as conn:
 
             rows = await conn.execute_query(
@@ -98,9 +98,10 @@ class TypeRepository(ITypeRepository):
                     id=cat["id"],
                     name= cat["name"],
                     source= cat["source"], 
-                    external_id= cat["external_id"]
+                    external_id= cat["external_id"],
+                    isTag=cat.get("isTag", False)
                 )
-            return 
+            return None
 
     #   Delete
     async def cat_delete(self, category_names: List[str]) -> DeleteResult:
@@ -165,7 +166,7 @@ class TypeRepository(ITypeRepository):
         )
 
     #   Update
-    async def diff_update(self, diffculty : Difficulty) -> Difficulty:
+    async def diff_update(self, diffculty : Difficulty) -> Optional[Difficulty]:
         async with in_transaction() as conn:
             row = await conn.execute_query(
                 """
@@ -183,7 +184,7 @@ class TypeRepository(ITypeRepository):
                     name = diff["name"],
                     xp_factor = diff["xp_factor"]
                 )
-            return
+            return None
     #   Delete
     async def diff_delete(self, difficulty_names: List[str]) -> DeleteResult:
         async with in_transaction() as conn:

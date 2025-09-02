@@ -112,3 +112,5 @@ class UserFromToken(BaseModel):
 
     user_id: int
     email: str
+    username: str
+    is_admin: bool = False

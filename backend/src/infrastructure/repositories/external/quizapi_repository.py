@@ -27,7 +27,7 @@ class QuizExternalApiRepository(QuizRepositoryInterface):
             )
 
         headers = {"X-Api-Key": self.api_key}
-        params = {
+        params: dict[str, str | int] = {
             "limit": limit,
             "difficulty": difficulty.lower(),  # L'API veut lowercase
         }

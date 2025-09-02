@@ -27,7 +27,7 @@ class TypeUseCase:
 
     async def create_category(self, dto: CategoryCreateDTO) -> Category:
         category = Category(
-            id=0, name=dto.name, source=dto.source, external_id=dto.external_id
+            id=0, name=dto.name, source=dto.source, external_id=dto.external_id, isTag=False
         )
         await self.type_repository.cat_create(category)
         return category

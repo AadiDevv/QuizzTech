@@ -6,7 +6,7 @@ from application.dtos.common import DeleteResult
 class ILevelRepository(ABC):
 
      #   Create
-    # @abstractmethod
+    @abstractmethod
     async def create_level(self, level: Level) -> Level:
         """Crée un niveau"""
         pass

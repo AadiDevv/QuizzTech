@@ -26,7 +26,7 @@ class ITypeRepository(ABC):
 
     #   Update
     @abstractmethod
-    async def cat_update(self, category: Category) -> Category:
+    async def cat_update(self, category: Category) -> Optional[Category]:
         """Met à jour une catégorie"""
         pass
         
@@ -56,7 +56,7 @@ class ITypeRepository(ABC):
 
     #   Update
     @abstractmethod
-    async def diff_update(self, difficulty: Difficulty) -> Difficulty:
+    async def diff_update(self, difficulty: Difficulty) -> Optional[Difficulty]:
         """Met à jour une difficulté"""
         pass
 
