@@ -8,11 +8,12 @@ Ce dossier contient l'API backend pour l'application, construite avec **FastAPI*
 
 - ⚡ [FastAPI](https://fastapi.tiangolo.com/)
 - 🐍 Python 3.11+
+- Tortoise
 - 🐘 PostgreSQL (via [Neon](https://neon.tech/))
 - 🔐 Authentification JWT
 - 📦 Pydantic, SQLAlchemy
 - 🧪 **Pytest** pour les tests unitaires
-- 🐳 Docker (pour le backend uniquement)
+- 🐳 Docker
 
 ---
 
