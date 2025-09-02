@@ -146,6 +146,7 @@ class DomainEloSimulation:
                 id=config["id"],
                 name=config["name"], 
                 source=config["source"],
+                isTag=False,
                 external_id=None
             )
             for config in CATEGORY_CONFIG.values()

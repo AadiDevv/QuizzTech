@@ -761,7 +761,7 @@ class AdvancedEloSimulator:
         """Crée les catégories (entités domaine ou mock)"""
         if DOMAIN_ENTITIES_AVAILABLE:
             return [
-                Category(id=cfg["id"], name=cfg["name"], source=cfg["source"], external_id=None)
+                Category(id=cfg["id"], name=cfg["name"], source=cfg["source"], isTag=False, external_id=None)
                 for cfg in CATEGORY_CONFIG.values()
             ]
         else:
