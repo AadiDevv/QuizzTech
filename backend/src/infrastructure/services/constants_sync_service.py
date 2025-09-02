@@ -49,11 +49,11 @@ class ConstantsSyncService:
             return []
     
     def update_constants(self, categories: List[Dict[str, Any]]) -> None:
-        """Met à jour les constantes QUIZ_CATEGORIES et QUIZ_TAGS"""
+        """Met à jour les constantes QUIZ_CATEGORIES et QUIZ_TAGS de manière sélective"""
         try:
-            # Séparer les catégories et les tags
-            quiz_categories = []
-            quiz_tags = []
+            # Séparer les catégories et les tags depuis l'API
+            new_quiz_categories = []
+            new_quiz_tags = []
             
             for category in categories:
                 name = category.get('name', '').strip()
@@ -61,36 +61,129 @@ class ConstantsSyncService:
                 
                 if name:
                     if is_tag:
-                        quiz_tags.append(name)
+                        new_quiz_tags.append(name)
                     else:
-                        quiz_categories.append(name)
+                        new_quiz_categories.append(name)
             
-            # Mettre à jour les constantes dans le fichier
-            self._write_constants_file(quiz_categories, quiz_tags)
+            # Lire les constantes actuelles
+            current_categories, current_tags = self._read_current_constants()
             
-            logger.info(f"✅ Constantes mises à jour: {len(quiz_categories)} catégories, {len(quiz_tags)} tags")
+            # Vérifier s'il y a des changements
+            categories_changed = set(current_categories) != set(new_quiz_categories)
+            tags_changed = set(current_tags) != set(new_quiz_tags)
+            
+            if categories_changed or tags_changed:
+                # Fusionner intelligemment : garder celles qui n'ont pas changé
+                final_categories = new_quiz_categories if categories_changed else current_categories
+                final_tags = new_quiz_tags if tags_changed else current_tags
+                
+                # Mettre à jour le fichier avec les constantes fusionnées
+                self._update_constants_file(final_categories, final_tags, categories_changed, tags_changed)
+                
+                logger.info(f"✅ Constantes mises à jour: {len(final_categories)} catégories{' (modifiées)' if categories_changed else ''}, {len(final_tags)} tags{' (modifiés)' if tags_changed else ''}")
+            else:
+                logger.info("ℹ️ Aucun changement détecté dans les constantes")
             
         except Exception as e:
             logger.error(f"❌ Erreur lors de la mise à jour des constantes: {e}")
     
-    def _write_constants_file(self, categories: List[str], tags: List[str]) -> None:
-        """Écrit les nouvelles constantes dans le fichier"""
+    def _read_current_constants(self) -> tuple[List[str], List[str]]:
+        """Lit les constantes actuelles depuis le fichier"""
+        try:
+            constants_file = Path(__file__).parent.parent.parent / "domain" / "value_objects" / "quiz_constants.py"
+            
+            if not constants_file.exists():
+                logger.warning("⚠️ Fichier de constantes introuvable, création d'un nouveau")
+                return [], []
+            
+            # Importer les constantes actuelles
+            current_categories = list(QUIZ_CATEGORIES) if QUIZ_CATEGORIES else []
+            current_tags = list(QUIZ_TAGS) if QUIZ_TAGS else []
+            
+            return current_categories, current_tags
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur lors de la lecture des constantes actuelles: {e}")
+            return [], []
+    
+    def _update_constants_file(self, categories: List[str], tags: List[str], categories_changed: bool, tags_changed: bool) -> None:
+        """Met à jour sélectivement les constantes dans le fichier"""
         constants_file = Path(__file__).parent.parent.parent / "domain" / "value_objects" / "quiz_constants.py"
         
-        # Générer le contenu du fichier
-        content = f'''# region CONSTANTES SYNCHRONISÉES
+        try:
+            if constants_file.exists():
+                # Lire le contenu existant
+                content = constants_file.read_text(encoding='utf-8')
+                
+                # Remplacer seulement les constantes qui ont changé
+                if categories_changed:
+                    # Remplacer QUIZ_CATEGORIES
+                    import re
+                    categories_pattern = r'QUIZ_CATEGORIES\s*=\s*\[.*?\]'
+                    new_categories_str = f"QUIZ_CATEGORIES = {categories}"
+                    content = re.sub(categories_pattern, new_categories_str, content, flags=re.DOTALL)
+                    logger.info("📝 QUIZ_CATEGORIES mis à jour")
+                
+                if tags_changed:
+                    # Remplacer QUIZ_TAGS
+                    import re
+                    tags_pattern = r'QUIZ_TAGS\s*=\s*\[.*?\]'
+                    new_tags_str = f"QUIZ_TAGS = {tags}"
+                    content = re.sub(tags_pattern, new_tags_str, content, flags=re.DOTALL)
+                    logger.info("📝 QUIZ_TAGS mis à jour")
+                
+                # Ajouter un commentaire de dernière synchronisation
+                sync_comment = f"# Dernière synchronisation: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+                if "# Dernière synchronisation:" in content:
+                    content = re.sub(r'# Dernière synchronisation:.*', sync_comment, content)
+                else:
+                    # Ajouter le commentaire au début du fichier après les imports
+                    lines = content.split('\n')
+                    # Trouver la fin des imports/commentaires
+                    insert_pos = 0
+                    for i, line in enumerate(lines):
+                        if line.strip().startswith('QUIZ_'):
+                            insert_pos = i
+                            break
+                    lines.insert(insert_pos, sync_comment)
+                    lines.insert(insert_pos + 1, "")
+                    content = '\n'.join(lines)
+                
+                # Écrire le fichier mis à jour
+                constants_file.write_text(content, encoding='utf-8')
+                
+            else:
+                # Créer un nouveau fichier si il n'existe pas
+                self._create_new_constants_file(categories, tags)
+                
+        except Exception as e:
+            logger.error(f"❌ Erreur lors de la mise à jour du fichier: {e}")
+            # Fallback: créer un nouveau fichier
+            self._create_new_constants_file(categories, tags)
+    
+    def _create_new_constants_file(self, categories: List[str], tags: List[str]) -> None:
+        """Crée un nouveau fichier de constantes"""
+        constants_file = Path(__file__).parent.parent.parent / "domain" / "value_objects" / "quiz_constants.py"
+        
+        content = f'''# domain/value_objects/quiz_constants.py
+# Règles métier : catégories et difficultés valides dans notre domaine
 # Dernière synchronisation: {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
-# Source: {self.api_url}
 
 QUIZ_CATEGORIES = {categories}
 
 QUIZ_TAGS = {tags}
-# endregion
+
+QUIZ_DIFFICULTIES = ["Easy", "Medium", "Hard"]
+
+# Format fixe - règle métier de notre domaine
+QUIZ_FORMAT = {{
+    "questions_per_quiz": 15,  # Format standard
+    "api_max": 20,  # Limite de l'API externe
+}}
 '''
         
-        # Écrire le fichier
         constants_file.write_text(content, encoding='utf-8')
-        logger.info(f"📝 Fichier {constants_file} mis à jour")
+        logger.info(f"📝 Nouveau fichier de constantes créé: {constants_file}")
     
     async def sync_constants(self) -> None:
         """Synchronise les constantes avec la base de données"""

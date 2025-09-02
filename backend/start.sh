@@ -9,7 +9,7 @@ set -e
 echo "🚀 Démarrage de l'application..."
 
 # Vérifier les variables d'environnement critiques
-if [ -z "$DB_URL" ] && [ -z "$DATABASE_URL" ]; then
+git pullif [ -z "$DB_URL" ] && [ -z "$DATABASE_URL" ]; then
     echo "❌ Variables DB_URL ou DATABASE_URL non définies!"
     exit 1
 fi

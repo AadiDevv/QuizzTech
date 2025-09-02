@@ -1,13 +1,17 @@
+# Docker Compose pour le développement local
 services:
   api:
-    build: .
-    container_name: quizztech-api
+    build: 
+      context: .
+      dockerfile: Dockerfile  # Utilise le Dockerfile de dev
+    container_name: quizztech-api-dev
     ports:
       - "8000:8000"
     env_file:
       - .env
     volumes:
-      - ./src:/app/src
+      - ./src:/app/src  # Hot reload pour le développement
     environment:
       - PYTHONUNBUFFERED=1
+      - PYTHON_ENV=development
     restart: unless-stopped          

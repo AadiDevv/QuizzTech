@@ -1,0 +1,17 @@
+# Docker Compose pour la production
+services:
+  api:
+    build: 
+      context: .
+      dockerfile: Dockerfile.prod  # Utilise le Dockerfile de production
+    container_name: quizztech-api-prod
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHON_ENV=production
+    restart: always
+    # Pas de volumes en production pour éviter les modifications accidentelles
+
