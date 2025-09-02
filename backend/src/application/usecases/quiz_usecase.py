@@ -6,7 +6,7 @@ from domain.value_objects.quiz_constants import (
     QUIZ_DIFFICULTIES,
     QUIZ_FORMAT,
 )
-from application.interfaces.quiz_repository_interface import QuizRepositoryInterface
+from domain.interfaces.quiz_repository_interface import QuizRepositoryInterface
 
 
 class QuizUseCase:

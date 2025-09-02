@@ -1,5 +1,5 @@
 from unicodedata import category
-from application.interfaces.type_repository_interface import ITypeRepository
+from domain.interfaces.type_repository_interface import ITypeRepository
 from domain.entities.types import Category, Difficulty
 from application.dtos.types_dtos import CategoryCreateDTO, DifficultyCreateDTO, CategoryResponseDTO, DifficultyResponseDTO
 import uuid

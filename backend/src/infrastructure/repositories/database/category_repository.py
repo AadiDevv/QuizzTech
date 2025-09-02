@@ -1,5 +1,5 @@
 from tortoise import transactions
-from application.interfaces.type_repository_interface import ITypeRepository
+from domain.interfaces.type_repository_interface import ITypeRepository
 from application.dtos.common import DeleteResult
 from infrastructure.models.tortoise_models import (
     Category as CategoryModel,

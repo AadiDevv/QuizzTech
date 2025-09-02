@@ -1,5 +1,5 @@
 # Interface
-from application.interfaces.user_quiz_attempt_repository_interface import (
+from domain.interfaces.user_quiz_attempt_repository_interface import (
     IUserQuizAttemptRepository,
 )
 

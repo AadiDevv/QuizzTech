@@ -2,7 +2,7 @@
 import httpx
 import os
 from typing import List, Dict, Any
-from application.interfaces.quiz_repository_interface import QuizRepositoryInterface
+from domain.interfaces.quiz_repository_interface import QuizRepositoryInterface
 
 
 class QuizExternalApiRepository(QuizRepositoryInterface):

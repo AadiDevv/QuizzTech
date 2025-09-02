@@ -1,5 +1,5 @@
 # Interface
-from application.interfaces.level_repository_interface import ILevelRepository
+from domain.interfaces.level_repository_interface import ILevelRepository
 
 # Model
 from infrastructure.models.tortoise_models import Level as LevelModel

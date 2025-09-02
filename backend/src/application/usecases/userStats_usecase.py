@@ -1,6 +1,6 @@
 # Interface
-from application.interfaces.user_stats_repository_interface import IUserStatsRepository
-from application.interfaces.level_repository_interface import ILevelRepository
+from domain.interfaces.user_stats_repository_interface import IUserStatsRepository
+from domain.interfaces.level_repository_interface import ILevelRepository
 
 # Entity
 from domain.entities.user import UserQuizAttempt, User, UserStats

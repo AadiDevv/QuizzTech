@@ -1,9 +1,9 @@
 # Interface
-from application.interfaces.user_quiz_attempt_repository_interface import IUserQuizAttemptRepository
-from application.interfaces.user_stats_repository_interface import IUserStatsRepository
-from application.interfaces.user_repository_interface import IUserRepository
-from application.interfaces.type_repository_interface import ITypeRepository
-from application.interfaces.level_repository_interface import ILevelRepository
+from domain.interfaces.user_quiz_attempt_repository_interface import IUserQuizAttemptRepository
+from domain.interfaces.user_stats_repository_interface import IUserStatsRepository
+from domain.interfaces.user_repository_interface import IUserRepository
+from domain.interfaces.type_repository_interface import ITypeRepository
+from domain.interfaces.level_repository_interface import ILevelRepository
 
 # Entity
 from domain.entities.user import UserQuizAttempt
