@@ -68,9 +68,6 @@ from presentation.controllers.user_stats_controller import UserStatsController
 from presentation.middleware.auth_middleware import create_auth_dependency
 # endregion
 
-# region SERVICES
-from infrastructure.services.constants_sync_service import constants_sync_service
-# endregion
 
 # region Gen contexte
 @asynccontextmanager
@@ -80,15 +77,6 @@ async def lifespan(app: FastAPI):
     
     # Pré-chargement optionnel du cache des niveaux (améliore la première requête)
     # await level_repository.get_all_levels()  # ← Décommentez pour pré-charger
-    
-    # 🚀 Démarrage de la synchronisation des constantes
-    try:
-        # Démarrer la synchronisation périodique en arrière-plan
-        asyncio.create_task(constants_sync_service.start_periodic_sync())
-        print("✅ Service de synchronisation des constantes démarré")
-    except Exception as e:
-        print(f"⚠️ Erreur lors du démarrage du service de synchronisation: {e}")
-    
     yield
     await close_db()
 
