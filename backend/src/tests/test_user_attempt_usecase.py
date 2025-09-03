@@ -3,10 +3,7 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock
 from datetime import datetime
 
-from application.dtos.userQuizAttempt_dots import (
-    UserQuizAttemptCreateDTO,
-    UserQuizAttemptResponseDTO,
-)
+from application.dtos.userQuizAttempt_dots import UserQuizAttemptCreateDTO, UserQuizAttemptResponseDTO
 from application.usecases.userAttempt_usecase import UserAttemptUseCase
 
 
@@ -26,12 +23,7 @@ async def test_create_user_attempt_success():
     user_stats_usecase = AsyncMock()
 
     usecase = UserAttemptUseCase(
-        quiz_attempt_repo,
-        user_stats_repo,
-        user_repo,
-        type_repo,
-        level_repo,
-        user_stats_usecase,
+        quiz_attempt_repo, user_stats_repo, user_repo, type_repo, level_repo, user_stats_usecase
     )
 
     dto = UserQuizAttemptCreateDTO(
@@ -40,7 +32,7 @@ async def test_create_user_attempt_success():
         difficulty_id=2,
         correct_answers=12,
         time_taken_seconds=100,
-        attempted_at=None,
+        attempted_at=None
     )
 
     user = DummyObj(id=1)
@@ -59,7 +51,7 @@ async def test_create_user_attempt_success():
         correct_answers=dto.correct_answers,
         time_taken_seconds=dto.time_taken_seconds,
         xp_earned=150,
-        attempted_at=datetime.now(),
+        attempted_at=datetime.now()
     )
 
     quiz_attempt_repo.create_user_quiz_attempt.return_value = saved_attempt
@@ -89,12 +81,7 @@ async def test_create_user_attempt_uses_attempted_at_if_provided():
     user_stats_usecase = AsyncMock()
 
     usecase = UserAttemptUseCase(
-        quiz_attempt_repo,
-        user_stats_repo,
-        user_repo,
-        type_repo,
-        level_repo,
-        user_stats_usecase,
+        quiz_attempt_repo, user_stats_repo, user_repo, type_repo, level_repo, user_stats_usecase
     )
 
     attempted_at = datetime(2023, 1, 1)
@@ -104,7 +91,7 @@ async def test_create_user_attempt_uses_attempted_at_if_provided():
         difficulty_id=2,
         correct_answers=5,
         time_taken_seconds=80,
-        attempted_at=attempted_at,
+        attempted_at=attempted_at
     )
 
     user = DummyObj(id=1)
@@ -123,7 +110,7 @@ async def test_create_user_attempt_uses_attempted_at_if_provided():
         correct_answers=5,
         time_taken_seconds=80,
         xp_earned=60,
-        attempted_at=attempted_at,
+        attempted_at=attempted_at
     )
 
     quiz_attempt_repo.create_user_quiz_attempt.return_value = saved_attempt
@@ -144,12 +131,7 @@ async def test_create_user_attempt_fails_when_saved_ids_missing():
     user_stats_usecase = AsyncMock()
 
     usecase = UserAttemptUseCase(
-        quiz_attempt_repo,
-        user_stats_repo,
-        user_repo,
-        type_repo,
-        level_repo,
-        user_stats_usecase,
+        quiz_attempt_repo, user_stats_repo, user_repo, type_repo, level_repo, user_stats_usecase
     )
 
     dto = UserQuizAttemptCreateDTO(
@@ -157,7 +139,7 @@ async def test_create_user_attempt_fails_when_saved_ids_missing():
         category_id=10,
         difficulty_id=2,
         correct_answers=10,
-        time_taken_seconds=90,
+        time_taken_seconds=90
     )
 
     user = DummyObj(id=1)
@@ -176,15 +158,13 @@ async def test_create_user_attempt_fails_when_saved_ids_missing():
         correct_answers=10,
         time_taken_seconds=90,
         xp_earned=200,
-        attempted_at=datetime.now(),
+        attempted_at=datetime.now()
     )
 
     quiz_attempt_repo.create_user_quiz_attempt.return_value = saved_attempt
     user_stats_usecase.update_all_user_stats.return_value = None
 
-    with pytest.raises(
-        ValueError, match="Les IDs user, category et difficulty sont requis"
-    ):
+    with pytest.raises(ValueError, match="Les IDs user, category et difficulty sont requis"):
         await usecase.create_user_attempt(dto)
 
 
@@ -198,12 +178,7 @@ async def test_create_user_attempt_propagates_total_questions():
     user_stats_usecase = AsyncMock()
 
     usecase = UserAttemptUseCase(
-        quiz_attempt_repo,
-        user_stats_repo,
-        user_repo,
-        type_repo,
-        level_repo,
-        user_stats_usecase,
+        quiz_attempt_repo, user_stats_repo, user_repo, type_repo, level_repo, user_stats_usecase
     )
 
     dto = UserQuizAttemptCreateDTO(
@@ -211,7 +186,7 @@ async def test_create_user_attempt_propagates_total_questions():
         category_id=10,
         difficulty_id=2,
         correct_answers=8,
-        time_taken_seconds=70,
+        time_taken_seconds=70
     )
 
     user_repo.find_by_id.return_value = DummyObj(id=1)
@@ -226,7 +201,7 @@ async def test_create_user_attempt_propagates_total_questions():
         correct_answers=8,
         time_taken_seconds=70,
         xp_earned=80,
-        attempted_at=datetime.now(),
+        attempted_at=datetime.now()
     )
 
     await usecase.create_user_attempt(dto, total_questions_in_quiz=25)
@@ -234,6 +209,7 @@ async def test_create_user_attempt_propagates_total_questions():
     # Vérifier que le 2e argument est bien 25
     args, _ = user_stats_usecase.update_all_user_stats.await_args
     assert args[1] == 25
+
 
 
 @pytest.mark.asyncio
@@ -246,12 +222,7 @@ async def test_get_user_attempts_returns_list():
     user_stats_usecase = AsyncMock()
 
     usecase = UserAttemptUseCase(
-        quiz_attempt_repo,
-        user_stats_repo,
-        user_repo,
-        type_repo,
-        level_repo,
-        user_stats_usecase,
+        quiz_attempt_repo, user_stats_repo, user_repo, type_repo, level_repo, user_stats_usecase
     )
 
     attempts = [
@@ -263,7 +234,7 @@ async def test_get_user_attempts_returns_list():
             correct_answers=7,
             time_taken_seconds=50,
             xp_earned=70,
-            attempted_at=datetime.now(),
+            attempted_at=datetime.now()
         )
     ]
     quiz_attempt_repo.find.return_value = attempts
@@ -285,21 +256,14 @@ async def test_get_user_attempts_with_filters():
     user_stats_usecase = AsyncMock()
 
     usecase = UserAttemptUseCase(
-        quiz_attempt_repo,
-        user_stats_repo,
-        user_repo,
-        type_repo,
-        level_repo,
-        user_stats_usecase,
+        quiz_attempt_repo, user_stats_repo, user_repo, type_repo, level_repo, user_stats_usecase
     )
 
     quiz_attempt_repo.find.return_value = []
 
     await usecase.get_user_attempts(user_id=1, category_id=10, difficulty_id=2)
 
-    quiz_attempt_repo.find.assert_awaited_with(
-        user_id=1, category_id=10, difficulty_id=2
-    )
+    quiz_attempt_repo.find.assert_awaited_with(user_id=1, category_id=10, difficulty_id=2)
 
 
 @pytest.mark.asyncio
@@ -308,18 +272,14 @@ async def test_create_user_attempt_raises_if_user_or_category_or_difficulty_miss
     dummy_repo = type("DummyRepo", (), {})()
     dummy_repo.find = lambda **kwargs: []
     dummy_repo.create_user_quiz_attempt = lambda obj: obj  # Pas utilisé ici
-
+    
     # Repos mockés
     class FakeUserRepo:
-        async def find_by_id(self, user_id):
-            return None  # Simule user introuvable
+        async def find_by_id(self, user_id): return None  # Simule user introuvable
 
     class FakeTypeRepo:
-        async def cat_find_by_id(self, category_id):
-            return object()
-
-        async def diff_find_by_id(self, difficulty_id):
-            return object()
+        async def cat_find_by_id(self, category_id): return object()
+        async def diff_find_by_id(self, difficulty_id): return object()
 
     # UseCase avec user manquant
     usecase = UserAttemptUseCase(
@@ -328,16 +288,12 @@ async def test_create_user_attempt_raises_if_user_or_category_or_difficulty_miss
         user_repo=FakeUserRepo(),
         type_repo=FakeTypeRepo(),
         level_repo=dummy_repo,
-        user_stats_usecase=dummy_repo,
+        user_stats_usecase=dummy_repo
     )
 
     dto = UserQuizAttemptCreateDTO(
-        user_id=999,
-        category_id=1,
-        difficulty_id=1,
-        correct_answers=10,
-        time_taken_seconds=120,
-        attempted_at=datetime.now(),
+        user_id=999, category_id=1, difficulty_id=1,
+        correct_answers=10, time_taken_seconds=120, attempted_at=datetime.now()
     )
 
     # Act & Assert

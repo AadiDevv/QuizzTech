@@ -6,7 +6,6 @@ from datetime import datetime
 from application.usecases.userStats_usecase import UserStatsUseCase
 from domain.entities.user import UserQuizAttempt, UserStats
 
-
 # ----------------------------
 # Fixtures
 # ----------------------------
@@ -17,11 +16,8 @@ def mock_user_stats_repo():
     repo.bulk_upsert_user_stats = AsyncMock()
     repo.get_user_stats = AsyncMock()
     repo.get_stats_for_all_users = AsyncMock()
-    repo.delete_user_stats = AsyncMock(
-        return_value=MagicMock(success=True, message="ok", deleted_count=1)
-    )
+    repo.delete_user_stats = AsyncMock(return_value=MagicMock(success=True, message="ok", deleted_count=1))
     return repo
-
 
 @pytest.fixture
 def mock_level_repo():
@@ -32,7 +28,6 @@ def mock_level_repo():
     repo.get_level_by_xp = AsyncMock(return_value=default_level)
     return repo
 
-
 @pytest.fixture
 def usecase(mock_user_stats_repo, mock_level_repo):
     return UserStatsUseCase(mock_user_stats_repo, mock_level_repo)
@@ -41,7 +36,6 @@ def usecase(mock_user_stats_repo, mock_level_repo):
 # ----------------------------
 # Tests
 # ----------------------------
-
 
 @pytest.mark.asyncio
 async def test_update_all_user_stats_creates_new_stats(usecase, mock_user_stats_repo):
@@ -57,7 +51,7 @@ async def test_update_all_user_stats_creates_new_stats(usecase, mock_user_stats_
         correct_answers=10,
         time_taken_seconds=60,
         xp_earned=10,
-        attempted_at=datetime.now(),
+        attempted_at=datetime.now()
     )
 
     mock_stat = MagicMock(spec=UserStats)
@@ -68,13 +62,12 @@ async def test_update_all_user_stats_creates_new_stats(usecase, mock_user_stats_
     # Patch create_new_stats pour retourner notre mock_stat
     with patch(
         "application.usecases.userStats_usecase.UserStats.create_new_stats",
-        return_value=mock_stat,
+        return_value=mock_stat
     ):
         await usecase.update_all_user_stats(attempt, total_questions_in_quiz=20)
 
     # Vérifier que bulk_upsert a bien été appelé
     assert mock_user_stats_repo.bulk_upsert_user_stats.await_count == 1
-
 
 @pytest.mark.asyncio
 async def test_update_all_user_stats_updates_existing_stat(usecase):
@@ -87,7 +80,7 @@ async def test_update_all_user_stats_updates_existing_stat(usecase):
         correct_answers=10,
         time_taken_seconds=60,
         xp_earned=10,
-        attempted_at=datetime.now(),
+        attempted_at=datetime.now()
     )
 
     existing_stat = MagicMock()
@@ -116,7 +109,7 @@ async def test_prepare_single_stat_creates_stat(usecase):
         correct_answers=10,
         time_taken_seconds=60,
         xp_earned=10,
-        attempted_at=datetime.now(),
+        attempted_at=datetime.now()
     )
 
     mock_stat = MagicMock()
@@ -126,19 +119,18 @@ async def test_prepare_single_stat_creates_stat(usecase):
 
     with patch(
         "application.usecases.userStats_usecase.UserStats.create_new_stats",
-        return_value=mock_stat,
+        return_value=mock_stat
     ):
         result = await usecase._prepare_single_stat(
             attempt=attempt,
             total_questions_in_quiz=20,
             category_id=attempt.category.id,
             difficulty_id=attempt.difficulty.id,
-            existing_stats=[],
+            existing_stats=[]
         )
 
     assert result["is_created"] is True
     assert result["stat"] == mock_stat
-
 
 @pytest.mark.asyncio
 async def test_prepare_single_stat_updates_existing_stat(usecase):
@@ -150,7 +142,7 @@ async def test_prepare_single_stat_updates_existing_stat(usecase):
         correct_answers=10,
         time_taken_seconds=60,
         xp_earned=10,
-        attempted_at=datetime.now(),
+        attempted_at=datetime.now()
     )
 
     existing_stat = MagicMock()
@@ -163,7 +155,7 @@ async def test_prepare_single_stat_updates_existing_stat(usecase):
         total_questions_in_quiz=20,
         category_id=attempt.category.id,
         difficulty_id=attempt.difficulty.id,
-        existing_stats=[existing_stat],
+        existing_stats=[existing_stat]
     )
 
     assert result["is_created"] is False

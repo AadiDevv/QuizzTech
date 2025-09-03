@@ -4,7 +4,6 @@ from domain.entities.user import User
 from typing import Optional
 from application.dtos.common import DeleteResult
 
-
 class IUserRepository(ABC):
     """
     Interface pour informer les use cases de l'orchestration abstraite

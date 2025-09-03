@@ -1,7 +1,5 @@
 # Interface
-from domain.interfaces.user_quiz_attempt_repository_interface import (
-    IUserQuizAttemptRepository,
-)
+from domain.interfaces.user_quiz_attempt_repository_interface import IUserQuizAttemptRepository
 from domain.interfaces.user_stats_repository_interface import IUserStatsRepository
 from domain.interfaces.user_repository_interface import IUserRepository
 from domain.interfaces.type_repository_interface import ITypeRepository
@@ -11,10 +9,7 @@ from domain.interfaces.level_repository_interface import ILevelRepository
 from domain.entities.user import UserQuizAttempt
 
 # DTO
-from application.dtos.userQuizAttempt_dots import (
-    UserQuizAttemptCreateDTO,
-    UserQuizAttemptResponseDTO,
-)
+from application.dtos.userQuizAttempt_dots import UserQuizAttemptCreateDTO, UserQuizAttemptResponseDTO
 
 # UseCase
 # ---
@@ -34,7 +29,7 @@ class UserAttemptUseCase:
         user_repo: IUserRepository,
         type_repo: ITypeRepository,
         level_repo: ILevelRepository,
-        user_stats_usecase: "UserStatsUseCase",
+        user_stats_usecase: 'UserStatsUseCase',
     ):
         self.quiz_attempt_repo = quiz_attempt_repo
         self.user_stats_repo = user_stats_repo
@@ -44,7 +39,7 @@ class UserAttemptUseCase:
         self.user_stats_usecase = user_stats_usecase
 
     async def create_user_attempt(
-        self, dto: UserQuizAttemptCreateDTO, total_questions_in_quiz: int = 15
+        self, dto: UserQuizAttemptCreateDTO, total_questions_in_quiz: int = 15 
     ) -> UserQuizAttemptResponseDTO:
         """Créer une tentative de quiz et mettre à jour les statistiques 1. Valider les données
         2. Créer l'attempt
@@ -58,9 +53,9 @@ class UserAttemptUseCase:
         user, category, difficulty = await asyncio.gather(
             self.user_repo.find_by_id(dto.user_id),
             self.type_repo.cat_find_by_id(dto.category_id),
-            self.type_repo.diff_find_by_id(dto.difficulty_id),
+            self.type_repo.diff_find_by_id(dto.difficulty_id)
         )
-
+        
         if not user:
             raise ValueError(f"Utilisateur {dto.user_id} introuvable")
         if not category:
@@ -79,14 +74,13 @@ class UserAttemptUseCase:
             attempted_at=dto.attempted_at or datetime.now(),
         )
 
+
         # Traitement parallèle : création attempt + mise à jour stats
         saved_attempt, _ = await asyncio.gather(
             # [interface - repository]
             self.quiz_attempt_repo.create_user_quiz_attempt(quiz_attempt),
             # [usecase - userStats]
-            self.user_stats_usecase.update_all_user_stats(
-                quiz_attempt, total_questions_in_quiz
-            ),
+            self.user_stats_usecase.update_all_user_stats(quiz_attempt, total_questions_in_quiz)
         )
 
         # Validation des IDs pour la réponse
@@ -111,10 +105,7 @@ class UserAttemptUseCase:
         )
 
     async def get_user_attempts(
-        self,
-        user_id: int,
-        category_id: Optional[int] = None,
-        difficulty_id: Optional[int] = None,
+        self, user_id: int, category_id: Optional[int] = None, difficulty_id: Optional[int] = None
     ) -> List[UserQuizAttemptResponseDTO]:
         """Récupère les tentatives d'un utilisateur avec filtres optionnels par catégorie et difficulté"""
         filters = {"user_id": user_id}
@@ -122,7 +113,7 @@ class UserAttemptUseCase:
             filters["category_id"] = category_id
         if difficulty_id:
             filters["difficulty_id"] = difficulty_id
-
+            
         attempts = await self.quiz_attempt_repo.find(**filters)
 
         return [

@@ -15,7 +15,7 @@ class UserCreateDTO(BaseModel):
     username: str
     email: EmailStr
     password: str  # Mot de passe en clair, à hasher avant stockage
-    is_admin: Optional[bool] = False
+    is_admin: Optional[bool]=False
 
     class Config:
         json_schema_extra = {
@@ -43,7 +43,6 @@ class UserLoginDTO(BaseModel):
 
 class UserUpdateDTO(BaseModel):
     """DTO pour la mise à jour du profil utilisateur"""
-
     username: Optional[str] = None
     email: Optional[EmailStr] = None
 
@@ -62,8 +61,7 @@ class UserReadDTO(BaseModel):
     email: EmailStr
     is_active: bool = True
     created_at: Optional[str] = None
-    is_admin: Optional[bool] = False
-
+    is_admin: Optional[bool]=False
     class Config:
         json_schema_extra = {
             "example": {
@@ -89,7 +87,7 @@ class TokenResponse(BaseModel):
     token_type: str
     expires_in: int  # en secondes
     user: UserReadDTO
-    is_admin: Optional[bool] = False
+    is_admin: Optional[bool]=False
 
     class Config:
         json_schema_extra = {

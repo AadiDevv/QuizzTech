@@ -33,7 +33,7 @@ class AuthController:
                 email=user.email,
                 is_active=True,  # Par défaut actif
                 created_at=datetime.now().isoformat(),
-                is_admin=user.is_admin or False,
+                is_admin=user.is_admin or False
             )
 
             # Retour avec token JWT
@@ -42,7 +42,7 @@ class AuthController:
                 token_type="bearer",
                 expires_in=1800,  # 30 minutes par défaut
                 user=user_response,
-                is_admin=user.is_admin or False,
+                is_admin=user.is_admin or False
             )
 
         except ValueError as e:
@@ -70,7 +70,7 @@ class AuthController:
                 email=user.email,
                 is_active=True,  # Par défaut actif
                 created_at=datetime.now().isoformat(),  # On pourrait récupérer la vraie date depuis la BDD
-                is_admin=user.is_admin or False,
+                is_admin=user.is_admin or False
             )
 
             # Retour avec token JWT
@@ -90,17 +90,13 @@ class AuthController:
                 status_code=500, detail=f"Erreur serveur lors de la connexion: {str(e)}"
             )
 
-    async def update_profile(
-        self, user_id: int, update_dto: UserUpdateDTO
-    ) -> UserReadDTO:
+    async def update_profile(self, user_id: int, update_dto: UserUpdateDTO) -> UserReadDTO:
         """
         Endpoint pour mettre à jour le profil d'un utilisateur
         """
         try:
             # Appel du use case métier
-            updated_user = await self.auth_usecase.update_user_profile(
-                user_id, update_dto
-            )
+            updated_user = await self.auth_usecase.update_user_profile(user_id, update_dto)
 
             # Conversion vers le schéma de réponse
             return UserReadDTO(
@@ -109,7 +105,7 @@ class AuthController:
                 email=updated_user.email,
                 is_active=updated_user.is_active,
                 created_at=datetime.now().isoformat(),
-                is_admin=updated_user.is_admin or False,
+                is_admin=updated_user.is_admin or False
             )
 
         except ValueError as e:
@@ -128,6 +124,5 @@ class AuthController:
             return await self.auth_usecase.delete_user(user_id)
         except Exception as e:
             raise HTTPException(
-                status_code=500,
-                detail=f"Erreur serveur lors de la suppression: {str(e)}",
+                status_code=500, detail=f"Erreur serveur lors de la suppression: {str(e)}"
             )

@@ -3,12 +3,11 @@ from typing import List, Optional
 from domain.entities.types import Category, Difficulty
 from application.dtos.common import DeleteResult
 
-
 class ITypeRepository(ABC):
     # === Category ===
     #   Read
     @abstractmethod
-    async def cat_find_all(self, user: Optional[int]) -> List[Category]:
+    async def cat_find_all(self, user : Optional[int]) -> List[Category]:
         """Récupère toutes les catégories"""
         pass
 
@@ -30,7 +29,7 @@ class ITypeRepository(ABC):
     async def cat_update(self, category: Category) -> Optional[Category]:
         """Met à jour une catégorie"""
         pass
-
+        
     #   Delete
     @abstractmethod
     async def cat_delete(self, category_names: List[str]) -> DeleteResult:
