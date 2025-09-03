@@ -11,6 +11,7 @@ import {
 import { API_CONFIG } from '../config/api';
 import { theme } from '../styles/theme';
 import { AuthContext } from '../context/AuthContext';
+import AppHeader from '../components/AppHeader';
 
 const FAKE_AVATAR_URI =
   'https://media.istockphoto.com/id/1553217327/vector/user-profile-icon-avatar-person-sign-profile-picture-portrait-symbol-easily-editable-line.jpg?s=170667a&w=0&k=20&c=xUuHLFaa94WIFdV-XBgxX9SSsaJJgGQhE1Tmevqrytg=';
@@ -182,10 +183,13 @@ function ClassementScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {renderGeneralRankingSection()}
-      {renderWeeklyRankingSection()}
-    </ScrollView>
+    <>
+      <AppHeader title="Classement" icon="podium-outline" />
+      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+        {renderGeneralRankingSection()}
+        {renderWeeklyRankingSection()}
+      </ScrollView>
+    </>
   );
 }
 

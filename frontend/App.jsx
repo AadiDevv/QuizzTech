@@ -48,6 +48,7 @@ function AuthenticatedTabs() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
+        headerShown: false,
         tabBarIcon: ({ color, size }) => {
           let iconName = 'help';
 
@@ -67,15 +68,15 @@ function AuthenticatedTabs() {
         },
         tabBarActiveTintColor: theme.colors.success,
         tabBarInactiveTintColor: 'gray',
-        headerTitle: `Bonjour ${user?.username || 'utilisateur'} !`,
-        headerRight: () => (
-          <TouchableOpacity 
-            onPress={logout}
-            style={{ marginRight: 15 }}
-          >
-            <Text style={{ fontSize: 24 }}>🔓</Text>
-          </TouchableOpacity>
-        ),
+        // headerTitle: `Bonjour ${user?.username || 'utilisateur'} !`,
+        // headerRight: () => (
+        //   <TouchableOpacity 
+        //     onPress={logout}
+        //     style={{ marginRight: 15 }}
+        //   >
+        //     <Text style={{ fontSize: 24 }}>🔓</Text>
+        //   </TouchableOpacity>
+        // ),
       })}
     >
       <Tab.Screen name="Home" component={HomeStack} />
