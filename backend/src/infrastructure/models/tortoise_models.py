@@ -97,11 +97,17 @@ class UserQuizAttempt(Model):
     """Tentatives de quiz par utilisateur"""
 
     id = fields.IntField(pk=True)
-    user: fields.ForeignKeyRelation["User"] = fields.ForeignKeyField("models.User", related_name="attempts")
+    user: fields.ForeignKeyRelation["User"] = fields.ForeignKeyField(
+        "models.User", related_name="attempts"
+    )
 
     # Quiz info
-    category: fields.ForeignKeyRelation["Category"] = fields.ForeignKeyField("models.Category", related_name="attempts")
-    difficulty: fields.ForeignKeyRelation["Difficulty"] = fields.ForeignKeyField("models.Difficulty", related_name="attempts")
+    category: fields.ForeignKeyRelation["Category"] = fields.ForeignKeyField(
+        "models.Category", related_name="attempts"
+    )
+    difficulty: fields.ForeignKeyRelation["Difficulty"] = fields.ForeignKeyField(
+        "models.Difficulty", related_name="attempts"
+    )
     # Metadata
     correct_answers = fields.IntField(default=0)
     time_taken_seconds = fields.FloatField()
@@ -116,9 +122,15 @@ class UserStats(Model):
     """Stats par catégorie pour le dashboard"""
 
     id = fields.IntField(pk=True)
-    user: fields.ForeignKeyRelation["User"] = fields.ForeignKeyField("models.User", related_name="user_stats")
-    category: fields.ForeignKeyRelation["Category"] | None = fields.ForeignKeyField("models.Category", related_name="user_stats", null=True)
-    difficulty: fields.ForeignKeyRelation["Difficulty"] | None = fields.ForeignKeyField("models.Difficulty", related_name="user_stats", null=True)
+    user: fields.ForeignKeyRelation["User"] = fields.ForeignKeyField(
+        "models.User", related_name="user_stats"
+    )
+    category: fields.ForeignKeyRelation["Category"] | None = fields.ForeignKeyField(
+        "models.Category", related_name="user_stats", null=True
+    )
+    difficulty: fields.ForeignKeyRelation["Difficulty"] | None = fields.ForeignKeyField(
+        "models.Difficulty", related_name="user_stats", null=True
+    )
 
     # Stats basiques
     total_quizzes = fields.IntField(default=0)
@@ -131,7 +143,9 @@ class UserStats(Model):
     # ratio_correct_answers = fields.FloatField(default=0) -> sera calculé dans le domaine (metier pure de l'entité)
     # ---
     total_xp = fields.FloatField(default=0)
-    level: fields.ForeignKeyRelation["Level"] = fields.ForeignKeyField("models.Level", related_name="user_stats")
+    level: fields.ForeignKeyRelation["Level"] = fields.ForeignKeyField(
+        "models.Level", related_name="user_stats"
+    )
     elo_rating = fields.FloatField(default=1500)
     # ---
     # average_time_taken = fields.FloatField(default=0) -> sera calculé dans le domaine (metier pure de l'entité)
@@ -146,7 +160,9 @@ class UserStats(Model):
 
 
 class UserBadges(Model):
-    user: fields.ForeignKeyRelation["User"] = fields.ForeignKeyField("models.User", related_name="badges")
+    user: fields.ForeignKeyRelation["User"] = fields.ForeignKeyField(
+        "models.User", related_name="badges"
+    )
     badge: fields.ForeignKeyRelation["Badge"] = fields.ForeignKeyField("models.Badge")
     achieved_at = fields.DatetimeField(auto_now=True)
 

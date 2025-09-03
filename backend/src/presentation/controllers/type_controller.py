@@ -1,16 +1,26 @@
 from application.usecases.types_usecase import TypeUseCase
-from application.dtos.types_dtos import CategoryCreateDTO, DifficultyCreateDTO, CategoryGetDTO, CategoryResponseDTO,DifficultyResponseDTO
-from typing import Optional,List
+from application.dtos.types_dtos import (
+    CategoryCreateDTO,
+    DifficultyCreateDTO,
+    CategoryGetDTO,
+    CategoryResponseDTO,
+    DifficultyResponseDTO,
+)
+from typing import Optional, List
+
 
 class TypeController:
     def __init__(self, types_usecase: TypeUseCase):
         self.types_usecase = types_usecase
 
-    async def get_categories(self, user : Optional[int] = None )-> List[CategoryResponseDTO]:
+    async def get_categories(
+        self, user: Optional[int] = None
+    ) -> List[CategoryResponseDTO]:
         return await self.types_usecase.get_categories(user)
-        
 
-    async def get_difficulties(self, user: Optional[int] = None)-> List[DifficultyResponseDTO]:
+    async def get_difficulties(
+        self, user: Optional[int] = None
+    ) -> List[DifficultyResponseDTO]:
         return await self.types_usecase.get_difficulties(user)
 
     # -> Route utilisable lorsque on aura implémenté la possiblité de créé des quiz personnalisés par l'utilisateur
