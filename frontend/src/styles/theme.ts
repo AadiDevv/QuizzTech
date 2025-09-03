@@ -1,5 +1,4 @@
 // src/theme.ts
-
 export const theme = {
   colors: {
     primary: '#3498db',
@@ -11,6 +10,19 @@ export const theme = {
     success: '#2ecc71',
     danger: '#e74c3c',
     border: '#f9f9f9',
+    catalog: {
+      frontend: '#2196F3', // bleu
+      backend:  '#4CAF50', // vert
+      network:  '#FF9800', // orange
+      devops:   '#9C27B0', // violet
+    },
+  },
+  // petit utilitaire pour des fonds translucides
+  alpha(hex: string, a: number) {
+    const n = Math.round(a * 255)
+      .toString(16)
+      .padStart(2, '0');
+    return `${hex}${n}`;
   },
   borderRadius: {
     sm: 4,
