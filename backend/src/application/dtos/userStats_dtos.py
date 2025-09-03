@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from typing import Optional
 from application.dtos.types_dtos import CategoryResponseDTO, DifficultyResponseDTO
 
+
 class UserStatsFilter(TypedDict, total=False):
     category_id: int
     difficulty_id: int
@@ -27,6 +28,7 @@ class UserStatsResponseDTO(BaseModel):
 
     class Config:
         """Configuration du modèle avec exemple pour la documentation"""
+
         json_schema_extra = {
             "example": {
                 "user_id": 1,
@@ -36,13 +38,13 @@ class UserStatsResponseDTO(BaseModel):
                     "name": "Linux",
                     "source": "quizapi",
                     "external_id": 123,
-                    "user_attemps_nb": 5
+                    "user_attemps_nb": 5,
                 },
                 "difficulty": {
                     "id": 1,
                     "name": "Easy",
                     "xp_factor": 0.8,
-                    "user_attemps_nb": 3
+                    "user_attemps_nb": 3,
                 },
                 "total_quizzes": 5,
                 "total_questions": 75,
@@ -53,8 +55,6 @@ class UserStatsResponseDTO(BaseModel):
                 "performance_rating": "Bon",
                 "average_time_per_question": 45.5,
                 "average_time_per_quiz": 682.5,
-                "elo_rating": 1520.5
+                "elo_rating": 1520.5,
             }
         }
-    
-    

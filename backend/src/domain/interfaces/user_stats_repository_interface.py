@@ -5,6 +5,7 @@ from domain.entities.user import UserStats
 from application.dtos.userStats_dtos import UserStatsResponseDTO
 from application.dtos.common import DeleteResult
 
+
 class IUserStatsRepository(ABC):
     #   Read
     @abstractmethod
@@ -21,9 +22,9 @@ class IUserStatsRepository(ABC):
     async def get_stats_for_all_users(self, limit: int = 50) -> List[UserStats]:
         """Récupère les stats de tous les utilisateurs, limité aux {limit} premiers par xp"""
         pass
-        
+
     #   Create
-    
+
     @abstractmethod
     async def create_user_stats(self, stats: UserStats) -> UserStats:
         """Crée de nouvelles stats pour un utilisateur"""
@@ -42,7 +43,13 @@ class IUserStatsRepository(ABC):
 
     #   Update or Create
     @abstractmethod
-    async def bulk_upsert_user_stats(self, user_id: int, stats_to_update: List[UserStats], stats_to_create: List[UserStats], existing_stats: List[UserStats]) -> List[UserStats]:
+    async def bulk_upsert_user_stats(
+        self,
+        user_id: int,
+        stats_to_update: List[UserStats],
+        stats_to_create: List[UserStats],
+        existing_stats: List[UserStats],
+    ) -> List[UserStats]:
         """Upsert en batch pour plusieurs stats"""
         pass
 
