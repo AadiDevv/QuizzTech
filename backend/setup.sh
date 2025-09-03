@@ -35,7 +35,7 @@ if [ ! -f ".env" ]; then
 QUIZ_API_KEY=wUaYPKWBAJklr8Wr3vleS6Hlg2gmeKZbIqaYfaOo
 
 # BDD PostgreSQL (environnement de démo partagé)
-DB_URL=postgres://QuizTech_owner:npg_YXcL4FM1SkPA@ep-dry-recipe-a8hht27i-pooler.eastus2.azure.neon.tech/QuizTech?sslmode=require
+DB_URL=postgres://QuizTech_owner:npg_YXcL4FM1SkPA@ep-dry-recipe-a8hht27i-pooler.eastus2.azure.neon.tech/QuizTech?
 
 # Mode
 DEBUG=True
