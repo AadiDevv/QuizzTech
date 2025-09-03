@@ -50,11 +50,14 @@ cd backend
 ./setup.sh
 ```
 
-setup.sh va automatiquement :
-- ✅ Vérifier les prérequis Docker
-- ✅ Créer le fichier `.env` avec la configuration de démo
-- ✅ Construire et démarrer les conteneurs
-- ✅ Afficher les URLs d'accès
+**Le script fait maintenant :**
+- ✅ Vérification des prérequis Docker
+- ✅ **Libération automatique du port 8000** si occupé
+- ✅ Création du fichier `.env` avec config de démo
+- ✅ Construction et démarrage des conteneurs
+- ✅ **Vérification réelle du démarrage** (health check)
+- ✅ **Tests des endpoints** principaux
+- ✅ **Diagnostic en cas d'échec** avec logs détaillés
 
 
 ### 🌐 URLs Importantes

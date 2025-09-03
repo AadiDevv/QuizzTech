@@ -41,6 +41,8 @@ help:
 	@echo "🧹 Maintenance :"
 	@echo "  make clean     - Nettoyer les containers et volumes"
 	@echo "  make reset     - Reset complet (clean + setup)"
+	@echo "  make kill-port - Libérer le port 8000 (en cas de conflit)"
+	@echo "  make status    - Status détaillé avec vérifications"
 	@echo ""
 	@echo "🌐 URLs utiles :"
 	@echo "  • API : http://localhost:8000"
@@ -57,9 +59,18 @@ setup: check-docker
 start: check-docker
 	@echo "🚀 Démarrage de l'application..."
 	@$(DOCKER_COMPOSE) up -d
-	@echo "✅ Application démarrée !"
-	@echo "🌐 API disponible sur : http://localhost:8000"
-	@echo "📚 Documentation : http://localhost:8000/docs"
+	@echo "⏳ Vérification du démarrage..."
+	@sleep 3
+	@if curl -s -f http://localhost:8000/health > /dev/null 2>&1; then \
+		echo "✅ Application démarrée et fonctionnelle !"; \
+		echo "🌐 API disponible sur : http://localhost:8000"; \
+		echo "📚 Documentation : http://localhost:8000/docs"; \
+	else \
+		echo "❌ Problème de démarrage détecté"; \
+		echo "📋 Logs :"; \
+		$(DOCKER_COMPOSE) logs api; \
+		exit 1; \
+	fi
 
 ## 🛑 Arrêter l'application
 stop:
@@ -108,6 +119,25 @@ clean:
 ## 🔄 Reset complet
 reset: clean setup
 
+## 🔌 Libérer le port 8000
+kill-port:
+	@echo "🔌 Libération du port 8000..."
+	@if lsof -Pi :8000 -sTCP:LISTEN > /dev/null 2>&1; then \
+		echo "⚠️  Processus utilisant le port 8000 :"; \
+		lsof -Pi :8000 -sTCP:LISTEN; \
+		echo ""; \
+		echo "🛑 Arrêt forcé des processus..."; \
+		kill -9 $$(lsof -ti :8000) 2>/dev/null || true; \
+		sleep 2; \
+		if lsof -Pi :8000 -sTCP:LISTEN > /dev/null 2>&1; then \
+			echo "❌ Impossible de libérer le port 8000"; \
+		else \
+			echo "✅ Port 8000 libéré"; \
+		fi; \
+	else \
+		echo "✅ Port 8000 déjà libre"; \
+	fi
+
 ## 🔍 Vérifier la qualité du code
 lint:
 	@echo "🔍 Vérification de la qualité du code..."
@@ -129,7 +159,22 @@ status:
 	@$(DOCKER_COMPOSE) ps
 	@echo ""
 	@echo "🌐 Test de connectivité :"
-	@curl -s http://localhost:8000/health || echo "❌ API non accessible"
+	@if curl -s -f http://localhost:8000/health > /dev/null 2>&1; then \
+		echo "✅ API accessible et fonctionnelle"; \
+		HEALTH_RESPONSE=$$(curl -s http://localhost:8000/health); \
+		echo "📋 Health response: $$HEALTH_RESPONSE"; \
+	else \
+		echo "❌ API non accessible"; \
+		if lsof -Pi :8000 -sTCP:LISTEN > /dev/null 2>&1; then \
+			echo "⚠️  Le port 8000 est utilisé par :"; \
+			lsof -Pi :8000 -sTCP:LISTEN; \
+		else \
+			echo "🔍 Port 8000 libre - l'application n'est probablement pas démarrée"; \
+		fi; \
+	fi
+	@echo ""
+	@echo "🐳 Utilisation des ressources :"
+	@docker stats --no-stream --format "table {{.Container}}\t{{.CPUPerc}}\t{{.MemUsage}}" | head -2
 
 ## ✅ Vérifier que Docker est installé
 check-docker:
