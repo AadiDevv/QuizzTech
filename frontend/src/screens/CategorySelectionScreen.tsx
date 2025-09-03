@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { AuthContext } from '../context/AuthContext';
 import { theme } from '../styles/theme';
+import { colorForCatalog, CatalogType } from '../utils/catalogColors';
 
 interface Category {
   id: number;
@@ -41,6 +42,7 @@ const DEVOPS_KEYS = ["Docker", "Kubernetes", "Terraform", "Openshift", "cPanel",
 export default function CategorySelectionScreen({ navigation, route }: CategorySelectionScreenProps) {
   const { token } = useContext(AuthContext);
   const { type } = route.params;
+  const accent = colorForCatalog(type as CatalogType);
   
   const [categories, setCategories] = useState<Category[]>([]);
   const [difficulties, setDifficulties] = useState<Difficulty[]>([]);
@@ -110,11 +112,11 @@ export default function CategorySelectionScreen({ navigation, route }: CategoryS
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, { borderBottomColor: accent }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color={theme.colors.text} />
+          <Ionicons name="arrow-back" size={24} color={accent} />
         </TouchableOpacity>
-        <Text style={styles.title}>Catégories {title}</Text>
+        <Text style={[styles.title, { color: accent }]}>Catégories {title}</Text>
       </View>
 
       {loading ? (
@@ -132,13 +134,16 @@ export default function CategorySelectionScreen({ navigation, route }: CategoryS
               key={category.id}
               style={[
                 styles.categoryItem,
-                selectedCategory === category.name && styles.categoryItemSelected
+                selectedCategory === category.name && {
+               backgroundColor: accent,
+               borderColor: accent,
+             },
               ]}
               onPress={() => setSelectedCategory(category.name)}
             >
               <Text style={[
                 styles.categoryText,
-                selectedCategory === category.name && styles.categoryTextSelected
+                selectedCategory === category.name && { color: theme.colors.background, fontWeight: 'bold' },
               ]}>
                 {category.name}
               </Text>
@@ -164,13 +169,13 @@ export default function CategorySelectionScreen({ navigation, route }: CategoryS
                   key={difficulty.id}
                   style={[
                     styles.difficultyChip,
-                    selectedDifficulty === difficulty.name && styles.difficultyChipSelected
+                    selectedDifficulty === difficulty.name && { backgroundColor: accent, borderColor: accent },
                   ]}
                   onPress={() => setSelectedDifficulty(difficulty.name)}
                 >
                   <Text style={[
                     styles.difficultyText,
-                    selectedDifficulty === difficulty.name && styles.difficultyTextSelected
+                   selectedDifficulty === difficulty.name && { color: theme.colors.background, fontWeight: 'bold' },
                   ]}>
                     {difficulty.name}
                   </Text>
@@ -179,7 +184,11 @@ export default function CategorySelectionScreen({ navigation, route }: CategoryS
           </View>
           
           <TouchableOpacity
-            style={[styles.startButton, (!selectedCategory || !selectedDifficulty) && styles.startButtonDisabled]}
+             style={[
+              styles.startButton,
+              { backgroundColor: accent },
+              (!selectedCategory || !selectedDifficulty) && styles.startButtonDisabled,
+            ]}
             onPress={startQuiz}
             disabled={!selectedCategory || !selectedDifficulty}
           >

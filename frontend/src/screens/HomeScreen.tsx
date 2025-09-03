@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../context/AuthContext";
 import { theme } from "../styles/theme";
 import AppHeader from '../components/AppHeader';
+import { colorForCatalog } from '../utils/catalogColors';
 
 /** ===== Types existants ===== */
 type Category = { id: number; name: string };
@@ -379,20 +380,32 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
             {/* Première ligne : Front-End et Back-End */}
             <View style={styles.catalogRow}>
               <TouchableOpacity
-                style={styles.catalogCard}
-                activeOpacity={0.9}
+                style={[
+                  styles.catalogCard,
+                    {
+                      borderColor: colorForCatalog('frontend'),
+                      backgroundColor: theme.alpha(colorForCatalog('frontend'), 0.08),
+                    },
+                  ]}
                 onPress={() => navigation.navigate('CategorySelection', { type: 'frontend' })}
               >
-                <Text style={styles.catalogTitle}>Front-End</Text>
+                <Text style={[styles.catalogTitle, { color: colorForCatalog('frontend') }]}>Front-End</Text>
                 <Text style={styles.catalogSub}>{frontCount} catégories</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.catalogCard}
-                activeOpacity={0.9}
+                style={[
+                  styles.catalogCard,
+                  {
+                    borderColor: colorForCatalog('backend'),
+                    backgroundColor: theme.alpha(colorForCatalog('backend'), 0.08),
+                  },
+                ]}
                 onPress={() => navigation.navigate('CategorySelection', { type: 'backend' })}
               >
-                <Text style={styles.catalogTitle}>Back-End</Text>
+                <Text style={[styles.catalogTitle, { color: colorForCatalog('backend') }]}>
+                  Back-End
+                </Text>
                 <Text style={styles.catalogSub}>{backCount} catégories</Text>
               </TouchableOpacity>
             </View>
@@ -400,20 +413,34 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
             {/* Deuxième ligne : Dev Ops et Réseaux */}
             <View style={styles.catalogRow}>
               <TouchableOpacity
-                style={styles.catalogCard}
-                activeOpacity={0.9}
+                style={[
+                  styles.catalogCard,
+                  {
+                    borderColor: colorForCatalog('devops'),
+                    backgroundColor: theme.alpha(colorForCatalog('devops'), 0.08),
+                  },
+                ]}
                 onPress={() => navigation.navigate('CategorySelection', { type: 'devops' })}
               >
-                <Text style={styles.catalogTitle}>Dev Ops</Text>
+                <Text style={[styles.catalogTitle, { color: colorForCatalog('devops') }]}>
+                  Dev Ops
+                </Text>
                 <Text style={styles.catalogSub}>{devopsCount} catégories</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.catalogCard}
-                activeOpacity={0.9}
+                style={[
+                  styles.catalogCard,
+                  {
+                    borderColor: colorForCatalog('network'),
+                    backgroundColor: theme.alpha(colorForCatalog('network'), 0.08),
+                  },
+                ]}
                 onPress={() => navigation.navigate('CategorySelection', { type: 'network' })}
               >
-                <Text style={styles.catalogTitle}>Réseaux</Text>
+                <Text style={[styles.catalogTitle, { color: colorForCatalog('network') }]}>
+                  Réseaux
+                </Text>
                 <Text style={styles.catalogSub}>{networkCount} catégories</Text>
               </TouchableOpacity>
             </View>
