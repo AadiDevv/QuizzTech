@@ -118,9 +118,7 @@ class UserQuizAttemptRepository(IUserQuizAttemptRepository):
             attempted_at=model.attempted_at,
         )
 
-    async def update_user_quiz_attempt(
-        self, user_quiz_attempt: UserQuizAttempt
-    ) -> UserQuizAttempt:
+    async def update_user_quiz_attempt(self, user_quiz_attempt: UserQuizAttempt) -> UserQuizAttempt:
         """Met à jour un essai de quiz"""
         # Vérifier que l'ID existe
         if not user_quiz_attempt.id:
@@ -131,7 +129,7 @@ class UserQuizAttemptRepository(IUserQuizAttemptRepository):
             correct_answers=user_quiz_attempt.correct_answers,
             time_taken_seconds=user_quiz_attempt.time_taken_seconds,
             xp_earned=user_quiz_attempt.xp_earned,
-            attempted_at=user_quiz_attempt.attempted_at,
+            attempted_at=user_quiz_attempt.attempted_at
         )
 
         # Recharger le modèle avec les relations pour le retour
@@ -145,13 +143,10 @@ class UserQuizAttemptRepository(IUserQuizAttemptRepository):
         """Supprime une liste d'essais de quiz par leurs IDs"""
         # Supprimer les tentatives
         deleted_count = await UserQuizAttemptModel.filter(id__in=attempt_ids).delete()
-
+        
         return DeleteResult(
             success=deleted_count > 0,
-            message=(
-                f"Suppression de {deleted_count} tentative(s) réussie"
-                if deleted_count > 0
-                else "Aucune tentative trouvée à supprimer"
-            ),
-            deleted_count=deleted_count,
+            message=f"Suppression de {deleted_count} tentative(s) réussie" if deleted_count > 0 
+                    else "Aucune tentative trouvée à supprimer",
+            deleted_count=deleted_count
         )

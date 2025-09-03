@@ -12,7 +12,6 @@ from tortoise.expressions import Q
 from tortoise.transactions import in_transaction
 from tortoise.exceptions import DoesNotExist
 
-
 class TypeRepository(ITypeRepository):
     # === Category ===
     #   Read
@@ -21,9 +20,9 @@ class TypeRepository(ITypeRepository):
         if user_id:
             # Requête avec comptage des attempts par catégorie pour cet utilisateur
             categories_with_count = await CategoryModel.all().annotate(
-                attempt_count=Count("attempts", _filter=Q(attempts__user_id=user_id))
+                attempt_count=Count('attempts', _filter=Q(attempts__user_id=user_id))
             )
-
+            
             return [
                 Category(
                     id=category.id,
@@ -31,7 +30,7 @@ class TypeRepository(ITypeRepository):
                     source=category.source,
                     isTag=category.isTag,
                     external_id=category.external_id,
-                    user_attemps_nb=getattr(category, "attempt_count", 0),
+                    user_attemps_nb=getattr(category, 'attempt_count', 0)
                 )
                 for category in categories_with_count
             ]
@@ -57,9 +56,7 @@ class TypeRepository(ITypeRepository):
                 name=category.name,
                 source=category.source,
                 external_id=category.external_id,
-                isTag=getattr(
-                    category, "isTag", False
-                ),  # Valeur par défaut si le champ n'existe pas
+                isTag=getattr(category, 'isTag', False),  # Valeur par défaut si le champ n'existe pas
             )
             if category
             else None
@@ -68,10 +65,10 @@ class TypeRepository(ITypeRepository):
     #   Create
     async def cat_create(self, category: Category) -> Category:
         category_model = await CategoryModel.create(
-            name=category.name,
-            source=category.source,
+            name=category.name, 
+            source=category.source, 
             external_id=category.external_id,
-            isTag=category.isTag,
+            isTag=category.isTag
         )
         return Category(
             id=category_model.id,
@@ -92,21 +89,17 @@ class TypeRepository(ITypeRepository):
                 WHERE id = $4
                 RETURNING id, name, source, external_id
                 """,
-                [category.name, category.source, category.external_id, category.id],
+                [category.name, category.source, category.external_id, category.id]
             )
-
-            if (
-                rows[0] > 0
-            ):  # row[0] = [{"id": 1, "name": "Nouveau nom", "source": "trivia", "external_id": "math_1"}]
-                cat = rows[1][
-                    0
-                ]  # row[0][0] = {"id": 1, "name": "Nouveau nom", "source": "trivia", "external_id": "math_1"}
+            
+            if rows[0]>0: # row[0] = [{"id": 1, "name": "Nouveau nom", "source": "trivia", "external_id": "math_1"}]
+                cat = rows[1][0] #row[0][0] = {"id": 1, "name": "Nouveau nom", "source": "trivia", "external_id": "math_1"}
                 return Category(
                     id=cat["id"],
-                    name=cat["name"],
-                    source=cat["source"],
-                    external_id=cat["external_id"],
-                    isTag=cat.get("isTag", False),
+                    name= cat["name"],
+                    source= cat["source"], 
+                    external_id= cat["external_id"],
+                    isTag=cat.get("isTag", False)
                 )
             return None
 
@@ -118,38 +111,35 @@ class TypeRepository(ITypeRepository):
                 DELETE FROM categories 
                 WHERE name = ANY($1)
                 RETURNING id,name
-                """,
-                [category_names],
+                """
+                ,
+                [category_names]
             )
             deleted_count = result[0]
             return DeleteResult(
-                success=deleted_count > 0,
-                message=(
-                    f"Categories {', '.join(row['name'] for row in result[1])} deleted successfully"
-                    if deleted_count > 0
-                    else "No categories found to delete"
-                ),
-                deleted_count=deleted_count,
+                success = deleted_count > 0,
+                message = f"Categories {', '.join(row['name'] for row in result[1])} deleted successfully" if deleted_count > 0 else "No categories found to delete",
+                deleted_count = deleted_count
             )
+
+           
 
     # === Difficulty ===
     #   Read
     async def diff_find_all(self, user_id: Optional[int] = None) -> List[Difficulty]:
         if user_id:
             difficulties = await DifficultyModel.all().annotate(
-                attempt_count=Count("attempts", _filter=Q(attempts__user_id=user_id))
+                attempt_count=Count('attempts', _filter=Q(attempts__user_id=user_id))
             )
         else:
             difficulties = await DifficultyModel.all()
-
+            
         return [
             Difficulty(
                 id=difficulty.id,
                 name=difficulty.name,
                 xp_factor=difficulty.xp_factor,
-                user_attemps_nb=(
-                    getattr(difficulty, "attempt_count", 0) if user_id else None
-                ),
+                user_attemps_nb=getattr(difficulty, 'attempt_count', 0) if user_id else None
             )
             for difficulty in difficulties
         ]
@@ -176,7 +166,7 @@ class TypeRepository(ITypeRepository):
         )
 
     #   Update
-    async def diff_update(self, diffculty: Difficulty) -> Optional[Difficulty]:
+    async def diff_update(self, diffculty : Difficulty) -> Optional[Difficulty]:
         async with in_transaction() as conn:
             row = await conn.execute_query(
                 """
@@ -185,15 +175,16 @@ class TypeRepository(ITypeRepository):
                 WHERE id = $3
                 RETURNING id, name, xp_factor
                 """,
-                [diffculty.name, diffculty.xp_factor, diffculty.id],
+                [diffculty.name, diffculty.xp_factor, diffculty.id]
             )
-            if row[0] > 0:
+            if row[0]>0 :
                 diff = row[1][0]
                 return Difficulty(
-                    id=diff["id"], name=diff["name"], xp_factor=diff["xp_factor"]
+                    id = diff["id"],
+                    name = diff["name"],
+                    xp_factor = diff["xp_factor"]
                 )
             return None
-
     #   Delete
     async def diff_delete(self, difficulty_names: List[str]) -> DeleteResult:
         async with in_transaction() as conn:
@@ -202,16 +193,13 @@ class TypeRepository(ITypeRepository):
                 DELETE FROM difficulties
                 WHERE name = ANY($1)
                 RETURNING name, id
-                """,
-                [difficulty_names],
+                """
+                ,
+                [difficulty_names]
             )
             deleted_count = len(result)
             return DeleteResult(
-                success=deleted_count > 0,
-                message=(
-                    f"Difficulties {', '.join(row['name'] for row in result[1])} deleted successfully"
-                    if deleted_count > 0
-                    else "No difficulties found to delete"
-                ),
-                deleted_count=deleted_count,
+                success = deleted_count > 0,
+                message = f"Difficulties {', '.join(row['name'] for row in result[1])} deleted successfully" if deleted_count > 0 else "No difficulties found to delete",
+                deleted_count = deleted_count
             )

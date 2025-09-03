@@ -31,7 +31,7 @@ class QuizExternalApiRepository(QuizRepositoryInterface):
             "limit": limit,
             "difficulty": difficulty.lower(),  # L'API veut lowercase
         }
-
+        
         # Ajouter le bon paramètre selon le type
         if is_tag:
             params["tags"] = category  # Utiliser "tags" pour les tags

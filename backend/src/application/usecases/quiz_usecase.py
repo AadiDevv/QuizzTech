@@ -27,7 +27,9 @@ class QuizUseCase:
         # 1. Validation métier - vérifier que la demande du client est supportée
         if category not in self.valid_categories and category not in self.valid_tags:
             all_available = list(self.valid_categories) + list(self.valid_tags)
-            raise ValueError(f"Catégorie non supportée. Disponibles : {all_available}")
+            raise ValueError(
+                f"Catégorie non supportée. Disponibles : {all_available}"
+            )
 
         if difficulty not in self.valid_difficulties:
             raise ValueError(
@@ -36,16 +38,16 @@ class QuizUseCase:
 
         # 2. Déterminer si c'est une category ou un tag dans l'API QuizAPI.io
         is_tag = category in self.valid_tags
-
+        
         # 3. Génération ID unique
         quiz_id = str(uuid.uuid4())
 
         # 4. Orchestration abstraite : demander des questions avec le bon paramètre
         questions = await self.quiz_repository.fetch_questions(
-            category=category,
-            difficulty=difficulty,
+            category=category, 
+            difficulty=difficulty, 
             limit=self.questions_per_quiz,
-            is_tag=is_tag,  # Indiquer au repository si c'est un tag ou une category
+            is_tag=is_tag  # Indiquer au repository si c'est un tag ou une category
         )
 
         # 4. Stockage simple en mémoire

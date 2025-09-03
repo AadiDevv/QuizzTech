@@ -62,7 +62,7 @@ class AuthUseCase:
 
         # 6. Création de l'entité User (sans ID car sera généré par la DB)
         user_entity = User(
-            id=0, username=dto.username, email=normalized_email, is_active=True
+           id=0, username=dto.username, email=normalized_email, is_active=True
         )
 
         # 7. Vérification de la logique métier avant création
@@ -126,9 +126,7 @@ class AuthUseCase:
         """
         return self.jwt_service.get_user_from_token(token)
 
-    async def update_user_profile(
-        self, user_id: int, update_dto: UserUpdateDTO
-    ) -> User:
+    async def update_user_profile(self, user_id: int, update_dto: UserUpdateDTO) -> User:
         """
         Met à jour le profil d'un utilisateur
         - Validation des nouvelles données
@@ -141,22 +139,14 @@ class AuthUseCase:
             raise ValueError("Utilisateur non trouvé")
 
         # 2. Préparer les nouvelles valeurs
-        new_username = (
-            update_dto.username
-            if update_dto.username is not None
-            else current_user.username
-        )
-        new_email = (
-            update_dto.email if update_dto.email is not None else current_user.email
-        )
+        new_username = update_dto.username if update_dto.username is not None else current_user.username
+        new_email = update_dto.email if update_dto.email is not None else current_user.email
 
         # 3. Validation du username si modifié
         if update_dto.username is not None:
             if not User.validate_username(new_username):
-                raise ValueError(
-                    "Le nom d'utilisateur doit contenir au moins 3 caractères et être alphanumérique"
-                )
-
+                raise ValueError("Le nom d'utilisateur doit contenir au moins 3 caractères et être alphanumérique")
+            
             # Vérifier l'unicité du username
             existing_user = await self.user_repository.find_by_username(new_username)
             if existing_user and existing_user.id != user_id:
@@ -168,10 +158,10 @@ class AuthUseCase:
             if not email_result.is_valid:
                 error_message = "Email invalide : " + ", ".join(email_result.errors)
                 raise ValueError(error_message)
-
+            
             # Utiliser l'email normalisé
             new_email = email_result.normalized_email or new_email
-
+            
             # Vérifier l'unicité de l'email
             existing_user = await self.user_repository.find_by_email(new_email)
             if existing_user and existing_user.id != user_id:
@@ -183,7 +173,7 @@ class AuthUseCase:
             username=new_username,
             email=new_email,
             is_active=current_user.is_active,
-            is_admin=current_user.is_admin,
+            is_admin=current_user.is_admin
         )
 
         # 6. Vérifier que l'utilisateur peut toujours s'authentifier
@@ -196,17 +186,16 @@ class AuthUseCase:
     async def delete_user(self, user_id: int) -> dict:
         """
         Supprime un utilisateur par son ID
-        """
+        """        
         # Supprimer l'utilisateur directement
         delete_result = await self.user_repository.delete_user(user_id)
-
+        
         return {
             "success": delete_result.success,
             "message": delete_result.message,
-            "deleted_count": delete_result.deleted_count,
+            "deleted_count": delete_result.deleted_count
         }
-
-    async def update_user(self, user: User) -> User:
+    async def update_user(self, user  : User) -> User:
         """
         Met à jour un utilisateur par son ID
         """
