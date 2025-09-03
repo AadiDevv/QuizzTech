@@ -3,6 +3,7 @@ from typing import List, Optional
 from domain.entities.user import UserQuizAttempt
 from application.dtos.common import DeleteResult
 
+
 class IUserQuizAttemptRepository(ABC):
     #   Create
     @abstractmethod
@@ -20,7 +21,9 @@ class IUserQuizAttemptRepository(ABC):
 
     #   Update
     @abstractmethod
-    async def update_user_quiz_attempt(self, user_quiz_attempt: UserQuizAttempt) -> UserQuizAttempt:
+    async def update_user_quiz_attempt(
+        self, user_quiz_attempt: UserQuizAttempt
+    ) -> UserQuizAttempt:
         """Met à jour un essai de quiz"""
         pass
 

@@ -16,7 +16,7 @@ from .user_quiz_attempt_repository_interface import IUserQuizAttemptRepository
 
 __all__ = [
     "QuizRepositoryInterface",
-    "IUserRepository", 
+    "IUserRepository",
     "ITypeRepository",
     "ILevelRepository",
     "IUserStatsRepository",
