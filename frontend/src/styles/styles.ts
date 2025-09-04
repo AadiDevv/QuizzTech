@@ -66,7 +66,6 @@ export const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
 
-  // 🔥 RENOMMÉ : button → buttonAuth (pour les pages de connexion)
   buttonAuth: {
     backgroundColor: theme.colors.success, // modif Hamid: Changement couleur bleu → vert
     padding: theme.spacing.md,
