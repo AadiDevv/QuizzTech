@@ -42,13 +42,13 @@ const ConnexionScreen = ({navigation}) => {
 
   return (
     <ScrollView contentContainerStyle={styles.scrollContainer}>
-      <View style={{flexDirection: 'row', justifyContent: 'space-between'}}>
+      <View style={{ alignItems: 'center', marginBottom: 16 }}>
         <Image
-        source={Logo}
-        style={{ width: 64, height: 64, marginBottom: 8 ,}}
-        resizeMode="contain"
-        accessibilityLabel="Logo QuizTech"
-      />
+          source={Logo}
+          style={{ width: 128, height: 128 }}
+          resizeMode="contain"
+          accessibilityLabel="Logo QuizTech"
+        />
       </View>
       <Text style={styles.titleAuth}>Bienvenue sur QuizTech</Text>
       
