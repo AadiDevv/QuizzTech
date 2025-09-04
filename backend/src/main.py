@@ -18,14 +18,20 @@ from infrastructure.database_config import init_db, close_db
 from infrastructure.auth.jwt_service import JWTService
 
 # Repositories - External
-from infrastructure.repositories.external.quizapi_repository import QuizExternalApiRepository
+from infrastructure.repositories.external.quizapi_repository import (
+    QuizExternalApiRepository,
+)
 
 # Repositories - Database
 from infrastructure.repositories.database.user_repository import UserRepository
 from infrastructure.repositories.database.category_repository import TypeRepository
 from infrastructure.repositories.database.level_repository import LevelRepository
-from infrastructure.repositories.database.user_stats_repository import UserStatsRepository
-from infrastructure.repositories.database.user_quiz_attempt_repository import UserQuizAttemptRepository
+from infrastructure.repositories.database.user_stats_repository import (
+    UserStatsRepository,
+)
+from infrastructure.repositories.database.user_quiz_attempt_repository import (
+    UserQuizAttemptRepository,
+)
 
 # =============================================================================
 # APPLICATION LAYER - Use Cases & DTOs
@@ -55,7 +61,11 @@ from application.dtos.types_dtos import CategoryResponseDTO, DifficultyResponseD
 from application.dtos.userStats_dtos import UserStatsResponseDTO
 
 # Schemas Pydantic pour documentation Swagger
-from presentation.schemas.delete_schemas import DeleteStatsResponse, DeleteCategoriesRequest, DeleteDifficultiesRequest
+from presentation.schemas.delete_schemas import (
+    DeleteStatsResponse,
+    DeleteCategoriesRequest,
+    DeleteDifficultiesRequest,
+)
 
 # =============================================================================
 # PRESENTATION LAYER - Controllers & Middleware
@@ -66,6 +76,7 @@ from presentation.controllers.auth_controller import AuthController
 from presentation.controllers.user_attempt_controller import UserAttemptController
 from presentation.controllers.user_stats_controller import UserStatsController
 from presentation.middleware.auth_middleware import create_auth_dependency
+
 # endregion
 
 
@@ -74,12 +85,11 @@ from presentation.middleware.auth_middleware import create_auth_dependency
 async def lifespan(app: FastAPI):
     """Cycle de vie DB"""
     await init_db()
-    
+
     # Pré-chargement optionnel du cache des niveaux (améliore la première requête)
     # await level_repository.get_all_levels()  # ← Décommentez pour pré-charger
     yield
     await close_db()
-
 
 
 app = FastAPI(
@@ -97,7 +107,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
-
 
 
 # Créer le dossier pour les images de profil
@@ -143,7 +152,9 @@ user_attempt_controller = UserAttemptController(user_attempt_usecase)
 user_stats_controller = UserStatsController(user_stats_usecase)
 # endregion
 # MIDDLEWARE - Authentication
-get_current_user, get_current_user_optional, get_current_admin = create_auth_dependency(jwt_service)
+get_current_user, get_current_user_optional, get_current_admin = create_auth_dependency(
+    jwt_service
+)
 
 # =============================================================================
 # ROUTES PUBLIQUES (Sans authentification)
@@ -168,7 +179,7 @@ async def health_check():
         "status": "healthy",
         "message": "Quiz API is running",
         "version": "2.0.0",
-        "timestamp": "2024-01-01T00:00:00Z"
+        "timestamp": "2024-01-01T00:00:00Z",
     }
 
 
@@ -274,7 +285,7 @@ async def protected_test(current_user: UserFromToken = Depends(get_current_user)
 @app.post("/users/profile-image")
 async def upload_profile_image(
     file: UploadFile = File(...),
-    current_user: UserFromToken = Depends(get_current_user)
+    current_user: UserFromToken = Depends(get_current_user),
 ):
     """
     Upload d'une image de profil pour l'utilisateur connecté
@@ -282,47 +293,54 @@ async def upload_profile_image(
     Taille max: 5MB
     """
     # Vérifications du fichier
-    if not file.content_type or not file.content_type.startswith('image/'):
+    if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Le fichier doit être une image")
-    
-    allowed_types = ['image/jpeg', 'image/png', 'image/webp']
+
+    allowed_types = ["image/jpeg", "image/png", "image/webp"]
     if file.content_type not in allowed_types:
-        raise HTTPException(status_code=400, detail="Format d'image non supporté (JPG, PNG, WEBP uniquement)")
-    
+        raise HTTPException(
+            status_code=400,
+            detail="Format d'image non supporté (JPG, PNG, WEBP uniquement)",
+        )
+
     # Limite de taille (5MB)
     max_size = 5 * 1024 * 1024  # 5MB
     if file.size and file.size > max_size:
-        raise HTTPException(status_code=400, detail="L'image est trop volumineuse (max 5MB)")
-    
+        raise HTTPException(
+            status_code=400, detail="L'image est trop volumineuse (max 5MB)"
+        )
+
     try:
         # Générer un nom unique pour l'image
-        file_extension = file.content_type.split('/')[-1]
-        if file_extension == 'jpeg':
-            file_extension = 'jpg'
-            
+        file_extension = file.content_type.split("/")[-1]
+        if file_extension == "jpeg":
+            file_extension = "jpg"
+
         filename = f"profile_{current_user.user_id}_{int(datetime.now().timestamp())}.{file_extension}"
         file_path = UPLOAD_DIR / filename
-        
+
         # Supprimer l'ancienne image de profil s'il y en a une
         for old_file in UPLOAD_DIR.glob(f"profile_{current_user.user_id}_*"):
             if old_file != file_path:
                 old_file.unlink(missing_ok=True)
-        
+
         # Sauvegarder le nouveau fichier
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
-        
+
         # Construire l'URL publique
         image_url = f"/uploads/profile_images/{filename}"
-        
+
         return {
             "message": "Image de profil uploadée avec succès",
             "image_url": image_url,
-            "filename": filename
+            "filename": filename,
         }
-        
+
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur lors de l'upload: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Erreur lors de l'upload: {str(e)}"
+        )
 
 
 @app.get("/users/profile-image")
@@ -332,18 +350,15 @@ async def get_profile_image(current_user: UserFromToken = Depends(get_current_us
     """
     # Chercher l'image de profil de l'utilisateur
     user_images = list(UPLOAD_DIR.glob(f"profile_{current_user.user_id}_*"))
-    
+
     if not user_images:
         return {"image_url": None, "message": "Aucune image de profil"}
-    
+
     # Prendre la plus récente (par nom de fichier)
     latest_image = max(user_images, key=lambda x: x.stat().st_mtime)
     image_url = f"/uploads/profile_images/{latest_image.name}"
-    
-    return {
-        "image_url": image_url,
-        "filename": latest_image.name
-    }
+
+    return {"image_url": image_url, "filename": latest_image.name}
 
 
 # =============================================================================
@@ -386,15 +401,21 @@ async def get_my_attempts(
         current_user.user_id, category_id
     )
 
+
 # =============================================================================
 # ROUTES USER STATS (Authentification JWT requise)
 # =============================================================================
 
-@app.get("/users/stats", response_model=Optional[UserStatsResponseDTO], response_model_exclude_none=True)
+
+@app.get(
+    "/users/stats",
+    response_model=Optional[UserStatsResponseDTO],
+    response_model_exclude_none=True,
+)
 async def get_user_stats(
     category_id: Optional[int] = None,
     difficulty_id: Optional[int] = None,
-    current_user: UserFromToken = Depends(get_current_user)
+    current_user: UserFromToken = Depends(get_current_user),
 ) -> Optional[UserStatsResponseDTO]:
     """
     Statistiques d'un utilisateur avec filtres optionnels
@@ -405,14 +426,13 @@ async def get_user_stats(
     Retourne None si aucune statistique n'existe pour les filtres donnés
     """
     return await user_stats_controller.get_user_stats(
-        current_user.user_id,
-        category_id=category_id,
-        difficulty_id=difficulty_id
+        current_user.user_id, category_id=category_id, difficulty_id=difficulty_id
     )
+
 
 @app.get("/users/stats/all", response_model=List[UserStatsResponseDTO])
 async def get_all_user_stats(
-    current_user: UserFromToken = Depends(get_current_user)
+    current_user: UserFromToken = Depends(get_current_user),
 ) -> List[UserStatsResponseDTO]:
     """
     Toutes les statistiques d'un utilisateur
@@ -424,6 +444,7 @@ async def get_all_user_stats(
     """
     return await user_stats_controller.get_all_user_stats(current_user.user_id)
 
+
 @app.delete("/users/{user_id}/stats", response_model=DeleteStatsResponse)
 async def delete_user_stats(
     user_id: int,
@@ -433,115 +454,117 @@ async def delete_user_stats(
 ) -> dict:
     """
     Supprime les statistiques d'un utilisateur avec filtres optionnels
-    
+
     🔒 **ROUTE ADMIN UNIQUEMENT**
-    
+
     Paramètres :
     - **user_id** (path) : ID de l'utilisateur ciblé
     - **category_id** (optionnel) : ID de la catégorie pour filtrer
     - **difficulty_id** (optionnel) : ID de la difficulté pour filtrer
-    
+
     Cas d'utilisation :
     - Sans filtre → supprime **TOUTES** les statistiques de l'utilisateur
     - Avec category_id → supprime les stats de cette catégorie
     - Avec difficulty_id → supprime les stats de cette difficulté
     - Avec les deux → supprime les stats spécifiques à cette combinaison
-    
+
     ⚠️ **Attention** : Cette action est irréversible !
     """
     # Plus besoin de vérifier is_admin, c'est fait par le middleware
     return await user_stats_controller.delete_user_stats(
-        user_id,
-        category_id=category_id,
-        difficulty_id=difficulty_id
+        user_id, category_id=category_id, difficulty_id=difficulty_id
     )
+
 
 # =============================================================================
 # ROUTES USER MANAGEMENT (Authentification JWT requise)
 # =============================================================================
 
+
 @app.put("/users/profile", response_model=UserReadDTO)
 async def update_user_profile(
-    update_dto: UserUpdateDTO,
-    current_user: UserFromToken = Depends(get_current_user)
+    update_dto: UserUpdateDTO, current_user: UserFromToken = Depends(get_current_user)
 ) -> UserReadDTO:
     """
     Met à jour le profil de l'utilisateur connecté
-    
+
     **Requête** : Nouveau username et/ou email
     **Réponse** : Utilisateur mis à jour
-    
-    ⚠️ **Validation** : 
+
+    ⚠️ **Validation** :
     - Username doit être unique
     - Email doit être unique et valide
     - Username doit contenir au moins 3 caractères alphanumériques
     """
     return await auth_controller.update_profile(current_user.user_id, update_dto)
 
+
 @app.delete("/users/{user_id}", response_model=DeleteStatsResponse)
-async def delete_user(
-    current_user: UserFromToken = Depends(get_current_user)
-) -> dict:
+async def delete_user(current_user: UserFromToken = Depends(get_current_user)) -> dict:
     """
     Supprime un utilisateur par son ID
-    
+
     ⚠️ **Attention** : Cette action est irréversible !
     ⚠️ **Sécurité** : Seuls les utilisateurs peuvent se supprimer eux même ou être admin
     """
 
     return await auth_controller.delete_user(current_user.user_id)
 
+
 @app.delete("/admin/users/{user_id}", response_model=DeleteStatsResponse)
 async def admin_delete_user(
-    user_id: int,
-    current_admin: UserFromToken = Depends(get_current_admin)
+    user_id: int, current_admin: UserFromToken = Depends(get_current_admin)
 ) -> dict:
     """
     Supprime n'importe quel utilisateur (ADMIN UNIQUEMENT)
-    
+
     🔒 **ROUTE ADMIN UNIQUEMENT**
-    
+
     ⚠️ **Attention** : Cette action est irréversible !
     """
     return await auth_controller.delete_user(user_id)
+
 
 # =============================================================================
 # ROUTES TYPES MANAGEMENT (Authentification JWT requise)
 # =============================================================================
 
+
 @app.delete("/admin/types/categories", response_model=DeleteStatsResponse)
 async def delete_categories(
     request: DeleteCategoriesRequest,
-    current_admin: UserFromToken = Depends(get_current_admin)
+    current_admin: UserFromToken = Depends(get_current_admin),
 ) -> dict:
     """
     Supprime des catégories par leurs noms
-    
+
     🔒 **ROUTE ADMIN UNIQUEMENT**
-    
+
     **Requête** : Liste des noms de catégories à supprimer
-    
+
     ⚠️ **Attention** : Cette action est irréversible !
     ⚠️ **Impact** : Toutes les données liées (quiz, statistiques, etc.) seront affectées
     """
     return await types_controller.delete_categories(request.category_names)
 
+
 @app.delete("/admin/types/difficulties", response_model=DeleteStatsResponse)
 async def delete_difficulties(
     request: DeleteDifficultiesRequest,
-    current_admin: UserFromToken = Depends(get_current_admin)
+    current_admin: UserFromToken = Depends(get_current_admin),
 ) -> dict:
     """
     Supprime des difficultés par leurs noms
-    
+
     🔒 **ROUTE ADMIN UNIQUEMENT**
-    
+
     **Requête** : Liste des noms de difficultés à supprimer
-    
+
     ⚠️ **Attention** : Cette action est irréversible !
     ⚠️ **Impact** : Toutes les données liées (quiz, statistiques, etc.) seront affectées
     """
     return await types_controller.delete_difficulties(request.difficulty_names)
+
 
 @app.get("/stats", response_model=List[UserStatsResponseDTO])
 async def get_stats_for_all_users():
