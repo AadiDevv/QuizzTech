@@ -5,8 +5,7 @@ export type CatalogType = 'frontend' | 'backend' | 'network' | 'devops';
 export const colorForCatalog = (type: CatalogType) =>
   theme.colors.catalog[type];
 
-// Mapping nom de catégorie → type (pour le Quiz)
-const FRONT_KEYS = ['HTML','CSS','JavaScript','React','VueJS','Next.js'];
+const FRONT_KEYS = ['HTML','JavaScript','React','VueJS','Next.js'];
 const BACK_KEYS  = ['PHP','Python','nodeJS','Laravel','Django'];
 const NET_KEYS   = ['Linux','BASH','Ubuntu','Postgres','MySQL','Apache Kafka'];
 const DEVOPS_KEYS= ['Docker','Kubernetes','Terraform','Openshift','cPanel','WordPress'];

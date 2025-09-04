@@ -1,4 +1,4 @@
-# Quiztek - Frontend
+# Quiztech - Frontend
 
 > Application mobile multiplateforme (Android/iOS/Web) développée avec Expo + React Native. Style unifié avec système de thème centralisé et API consommée via des services dédiés.
 
@@ -24,7 +24,7 @@
 
 ## 🎯 Aperçu
 
-Le frontend de Quiztek est une application cross-platform basée sur Expo et React Native, optimisée pour :
+Le frontend de Quiztech est une application cross-platform basée sur Expo et React Native, optimisée pour :
 
 - **Multi-plateforme** : Android, iOS et Web depuis une seule base de code
 - **Containerisation** : Docker pour un environnement de développement reproductible
@@ -49,7 +49,7 @@ Le frontend de Quiztek est une application cross-platform basée sur Expo et Rea
 ```bash
 # Cloner le projet
 git clone <repo-url>
-cd quiztek/frontend
+cd quizzapp/frontend
 
 # Lancer avec Docker
 docker compose up -d --build
@@ -97,9 +97,9 @@ EXPO_PUBLIC_PUSH_NOTIFS_ENABLED=true
 ```
 frontend/
 ├── .expo/                    # Fichiers générés par Expo
-├── assets/                   # Images, fonts, icônes
 ├── src/
 │   ├── components/          # Composants UI réutilisables
+│   ├── assets/             # Images, fonts, icônes
 │   ├── config/             # Configuration (API, constantes)
 │   ├── context/            # Contexts React (Auth, Theme...)
 │   ├── screens/            # Écrans/Pages de l'application
@@ -340,6 +340,6 @@ Ce projet est sous licence MIT. Voir le fichier `LICENSE` pour plus de détails.
 
 ---
 
-**Bon développement avec Quiztek ! 🚀**
+**Bon développement avec Quiztech ! 🚀**
 
 Pour plus d'informations, consultez la [documentation Expo](https://docs.expo.dev/) et la [documentation React Native](https://reactnative.dev/docs/getting-started).
