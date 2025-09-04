@@ -43,3 +43,6 @@ jest.mock('react-native', () => ({
     OS: 'ios',
   },
 }));
+
+// Configuration spéciale pour React 19
+global.IS_REACT_ACT_ENVIRONMENT = true;
