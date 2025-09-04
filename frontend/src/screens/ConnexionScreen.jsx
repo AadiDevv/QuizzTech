@@ -6,7 +6,9 @@ import {
   TouchableOpacity,
   Alert,
   ScrollView,
+  Image,
 } from 'react-native';
+import Logo from "../assets/logo.png";
 import {newAuthService} from '../services/newAuthService';
 import {AuthContext} from '../context/AuthContext';
 import {styles} from '../styles/styles';
@@ -40,7 +42,15 @@ const ConnexionScreen = ({navigation}) => {
 
   return (
     <ScrollView contentContainerStyle={styles.scrollContainer}>
-      <Text style={styles.titleAuth}>Connexion</Text>
+      <View style={{flexDirection: 'row', justifyContent: 'space-between'}}>
+        <Image
+        source={Logo}
+        style={{ width: 64, height: 64, marginBottom: 8 ,}}
+        resizeMode="contain"
+        accessibilityLabel="Logo QuizTech"
+      />
+      </View>
+      <Text style={styles.titleAuth}>Bienvenue sur QuizTech</Text>
       
       <TextInput
         style={styles.input}

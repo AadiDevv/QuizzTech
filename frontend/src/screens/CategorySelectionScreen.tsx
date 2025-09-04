@@ -6,7 +6,7 @@ import {
   StyleSheet, 
   SafeAreaView, 
   ActivityIndicator,
-  ScrollView 
+  ScrollView
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthContext } from '../context/AuthContext';

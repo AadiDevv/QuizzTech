@@ -9,6 +9,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../context/AuthContext";
@@ -361,6 +362,7 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
             <Text style={styles.welcomeText}>Bienvenue sur</Text>
             <Text style={styles.appName}>QuizzTech</Text>
             <Text style={styles.tagline}>Testez vos connaissances en technologie</Text>
+          
           </View>
         </View>
 
