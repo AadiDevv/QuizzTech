@@ -9,19 +9,24 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../context/AuthContext";
 import { theme } from "../styles/theme";
+import AppHeader from '../components/AppHeader';
+import { colorForCatalog } from '../utils/catalogColors';
 
 /** ===== Types existants ===== */
 type Category = { id: number; name: string };
 type Difficulty = { id: number; name: string };
+type QuizPrefs = { frontend: boolean; backend: boolean; devops: boolean; network: boolean };
+const PREFS_KEY = "prefs:quiz-groups";
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 export default function HomeScreen({ navigation }: any) {
-  const { token } = useContext(AuthContext);
+  const { token, logout } = useContext(AuthContext);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,6 +37,41 @@ function pickRandom<T>(arr: T[]): T | null {
   if (!arr.length) return null;
   return arr[Math.floor(Math.random() * arr.length)];
 }
+/* chargement des prefs*/
+
+// + ADD
+const [prefs, setPrefs] = useState<QuizPrefs>({
+  frontend: true,
+  backend: true,
+  devops: true,
+  network: true,
+});
+
+useEffect(() => {
+  (async () => {
+    try {
+      const raw = await AsyncStorage.getItem(PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        setPrefs((p) => ({ ...p, ...parsed }));
+      }
+    } catch {}
+  })();
+}, []);
+
+// ✅ liste fine de catégories préférées (langages/technos cochés dans Profil)
+const PREFS_CATS_KEY = "prefs:quiz-categories";
+const [preferredCategories, setPreferredCategories] = useState<string[]>([]);
+
+useEffect(() => {
+  (async () => {
+    try {
+      const raw = await AsyncStorage.getItem(PREFS_CATS_KEY);
+      if (raw) setPreferredCategories(JSON.parse(raw));
+    } catch {}
+  })();
+}, []);
+
 
   /** ======================================================================
    * [H1] Quiz du jour — config & handler de navigation
@@ -58,6 +98,12 @@ function hashString(str: string) {
   return Math.abs(h);
 }
 
+// hash d'une liste (ordre-indépendant) — AJOUTER
+function hashList(arr: string[]) {
+  const sorted = [...arr].sort((a, b) => a.localeCompare(b));
+  return hashString(sorted.join("|"));
+}
+
 // choisit un élément de façon déterministe en fonction d'une seed
 function pickDeterministic<T>(arr: T[], seed: string): T | null {
   if (!arr.length) return null;
@@ -65,47 +111,110 @@ function pickDeterministic<T>(arr: T[], seed: string): T | null {
   return arr[idx];
 }
 
+  
+
+// personnalisation du quiz du jour pour l'utilisateur en fonction de ses préférences
+function applyCategoryPreferences(all: Category[], p: QuizPrefs, fine: string[]): Category[] {
+  if (fine?.length) {
+    const setFine = new Set(fine.map((n) => n.toLowerCase()));
+    return all.filter((c) => setFine.has(c.name.toLowerCase()));
+  }
+
+  const FRONT_KEYS = ["HTML","CSS","JavaScript","React","VueJS","Next.js"];
+  const BACK_KEYS  = ["PHP","Python","nodeJS","Laravel","Django"];
+  const NET_KEYS   = ["Linux","BASH","Ubuntu","Postgres","MySQL","Apache Kafka"];
+  const DEVOPS_KEYS= ["Docker","Kubernetes","Terraform","Openshift","cPanel","WordPress"];
+
+  const families: string[] = []
+    .concat(p.frontend ? FRONT_KEYS : [])
+    .concat(p.backend  ? BACK_KEYS  : [])
+    .concat(p.devops   ? DEVOPS_KEYS: [])
+    .concat(p.network  ? NET_KEYS   : []);
+
+  if (!families.length) return all; // rien coché → pas de filtre
+
+  const set = new Set(families.map((k) => k.toLowerCase()));
+  return all.filter((c) => set.has(c.name.toLowerCase()));
+}
+
+
+
 // effet : définit le quiz du jour à partir des catégories, avec cache par jour
 useEffect(() => {
   (async () => {
     if (!categories.length) { setQuizOfDay(null); return; }
 
-    // clé du jour locale YYYY-MM-DD
-    const today = getTodayKey();
-    const storageKey = `quizOfDay:${today}`;
+// Pool filtrée selon préférences (chips prioritaire)
+const today = getTodayKey();
+const pool = applyCategoryPreferences(categories, prefs, preferredCategories);
+const base = pool.length ? pool : categories;
+const sorted = [...base].sort((a, b) => a.name.localeCompare(b.name));
+const allowedNames = sorted.map((c) => c.name);
+const prefHash = hashList(allowedNames);
+const storageKey = `quizOfDay:${today}:${prefHash}`;
 
-    // 1) Tenter de lire le cache du jour
-    try {
-      const cached = await AsyncStorage.getItem(storageKey);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed?.category && parsed?.difficulty) {
-          setQuizOfDay(parsed);
-          return; // on s'arrête là si trouvé
-        }
-      }
-    } catch {
-      // on ignore les erreurs de cache et on calcule
+// 1) Tenter de lire le cache (jour + prefs)
+try {
+  const cached = await AsyncStorage.getItem(storageKey);
+  if (cached) {
+    const parsed = JSON.parse(cached);
+    if (parsed?.category && parsed?.difficulty) {
+      setQuizOfDay(parsed);
+      return;
     }
+  }
+} catch {}
 
-    // 2) Calcul déterministe si pas de cache
-    const sorted = [...categories].sort((a, b) => a.name.localeCompare(b.name));
-    const seed = `day:${today}`; 
+// 2) Tenter l'API /quiz/daily (avec validation)
+const seed = `day:${today}`;
+try {
+  const apiDaily = await fetchDailyQuizFromApi(today, allowedNames);
+  const isAllowed = allowedNames
+    .map((n) => n.toLowerCase())
+    .includes(String(apiDaily.category).toLowerCase());
 
-    const picked = pickDeterministic(sorted, seed);
-    if (picked) {
-      const qod = {
-        title: `${picked.name} - Quiz du jour`,
-        category: picked.name,
-        difficulty: "Easy",
-      };
-      setQuizOfDay(qod);
+  if (isAllowed) {
+    const qod = {
+      title: apiDaily.title || `${apiDaily.category} - Quiz du jour`,
+      category: apiDaily.category,
+      difficulty: apiDaily.difficulty,
+    };
+    setQuizOfDay(qod);
+    try { await AsyncStorage.setItem(storageKey, JSON.stringify(qod)); } catch {}
+    return;
+  }
+  // sinon on passe au fallback local
+} catch (_) {
+  // ignore → fallback local
+}
 
-      // 3) Écrire le cache du jour
-      try { await AsyncStorage.setItem(storageKey, JSON.stringify(qod)); } catch {}
-    }
+// 3) Fallback local déterministe + validation de difficulté
+const picked = pickDeterministic(sorted, seed);
+if (picked) {
+  const chosenDifficulty = await pickDifficultyForCategory(picked.name);
+  const qod = {
+    title: `${picked.name} - Quiz du jour`,
+    category: picked.name,
+    difficulty: chosenDifficulty,
+  };
+  setQuizOfDay(qod);
+  try { await AsyncStorage.setItem(storageKey, JSON.stringify(qod)); } catch {}
+}
+// 4) Dernier filet (au cas où picked est null ou tout a échoué)
+if (!quizOfDay && allowedNames.length) {
+  const name = allowedNames[0];
+  const chosenDifficulty = await pickDifficultyForCategory(name);
+  const qod = {
+    title: `${name} - Quiz du jour`,
+    category: name,
+    difficulty: chosenDifficulty,
+  };
+  setQuizOfDay(qod);
+  try { await AsyncStorage.setItem(storageKey, JSON.stringify(qod)); } catch {}
+}
   })();
-}, [categories]);
+},
+[categories, prefs, preferredCategories]);
 
 
 // fonction pour lancer le quiz du jour
@@ -115,6 +224,40 @@ function startQuizOfDay() {
     category: quizOfDay.category,
     difficulty: quizOfDay.difficulty,
   });
+}
+
+// Difficultés à tester si l'API ne fournit pas directement un quiz
+const DIFF_ORDER: Difficulty["name"][] = ["Easy", "Medium", "Hard"];
+
+// Essaie de trouver la 1re difficulté dispo pour une catégorie (fallback)
+async function pickDifficultyForCategory(category: string): Promise<Difficulty["name"]> {
+  for (const diff of DIFF_ORDER) {
+    const qs = `category=${encodeURIComponent(category)}&difficulty=${encodeURIComponent(diff)}`;
+    try {
+      const res = await fetch(`${BASE_URL}/quiz?${qs}`, { method: "HEAD" });
+      if (res.ok) return diff;
+      if (res.status === 405 || res.status === 501) {
+        const get = await fetch(`${BASE_URL}/quiz?${qs}`);
+        if (get.ok) return diff;
+      }
+    } catch {}
+  }
+  return "Medium";
+}
+
+// 🔹 Tente d'obtenir le "daily quiz" directement depuis l'API.
+// Convention d'URL: /quiz/daily?seed=YYYY-MM-DD&categories=A,B,C
+// Si ton backend a un autre chemin, adapte la route ici.
+async function fetchDailyQuizFromApi(seed: string, allowedCategories: string[]) {
+  const qs = new URLSearchParams({
+    seed,
+    categories: allowedCategories.join(","), // vide = toutes
+  }).toString();
+
+  const res = await fetch(`${BASE_URL}/quiz/daily?${qs}`);
+  if (!res.ok) throw new Error(String(res.status));
+  // On attend un objet { category: string; difficulty: string; title?: string }
+  return res.json() as Promise<{ category: string; difficulty: string; title?: string }>;
 }
 
   
@@ -201,6 +344,15 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
 
  return (
     <SafeAreaView style={styles.container}>
+      <AppHeader
+      title="Accueil"
+      icon="home"
+      rightAction={
+        <TouchableOpacity onPress={logout} accessibilityLabel="Se déconnecter">
+          <Ionicons name="power" size={22} color={theme.colors.text} />
+        </TouchableOpacity>
+      }
+    />
       <StatusBar backgroundColor={theme.colors.background} barStyle="dark-content" />
 
       <ScrollView contentContainerStyle={{ paddingBottom: theme.spacing.xl }}>
@@ -210,6 +362,7 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
             <Text style={styles.welcomeText}>Bienvenue sur</Text>
             <Text style={styles.appName}>QuizzTech</Text>
             <Text style={styles.tagline}>Testez vos connaissances en technologie</Text>
+          
           </View>
         </View>
 
@@ -229,20 +382,32 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
             {/* Première ligne : Front-End et Back-End */}
             <View style={styles.catalogRow}>
               <TouchableOpacity
-                style={styles.catalogCard}
-                activeOpacity={0.9}
+                style={[
+                  styles.catalogCard,
+                    {
+                      borderColor: colorForCatalog('frontend'),
+                      backgroundColor: theme.alpha(colorForCatalog('frontend'), 0.08),
+                    },
+                  ]}
                 onPress={() => navigation.navigate('CategorySelection', { type: 'frontend' })}
               >
-                <Text style={styles.catalogTitle}>Front-End</Text>
+                <Text style={[styles.catalogTitle, { color: colorForCatalog('frontend') }]}>Front-End</Text>
                 <Text style={styles.catalogSub}>{frontCount} catégories</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.catalogCard}
-                activeOpacity={0.9}
+                style={[
+                  styles.catalogCard,
+                  {
+                    borderColor: colorForCatalog('backend'),
+                    backgroundColor: theme.alpha(colorForCatalog('backend'), 0.08),
+                  },
+                ]}
                 onPress={() => navigation.navigate('CategorySelection', { type: 'backend' })}
               >
-                <Text style={styles.catalogTitle}>Back-End</Text>
+                <Text style={[styles.catalogTitle, { color: colorForCatalog('backend') }]}>
+                  Back-End
+                </Text>
                 <Text style={styles.catalogSub}>{backCount} catégories</Text>
               </TouchableOpacity>
             </View>
@@ -250,20 +415,34 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
             {/* Deuxième ligne : Dev Ops et Réseaux */}
             <View style={styles.catalogRow}>
               <TouchableOpacity
-                style={styles.catalogCard}
-                activeOpacity={0.9}
+                style={[
+                  styles.catalogCard,
+                  {
+                    borderColor: colorForCatalog('devops'),
+                    backgroundColor: theme.alpha(colorForCatalog('devops'), 0.08),
+                  },
+                ]}
                 onPress={() => navigation.navigate('CategorySelection', { type: 'devops' })}
               >
-                <Text style={styles.catalogTitle}>Dev Ops</Text>
+                <Text style={[styles.catalogTitle, { color: colorForCatalog('devops') }]}>
+                  Dev Ops
+                </Text>
                 <Text style={styles.catalogSub}>{devopsCount} catégories</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.catalogCard}
-                activeOpacity={0.9}
+                style={[
+                  styles.catalogCard,
+                  {
+                    borderColor: colorForCatalog('network'),
+                    backgroundColor: theme.alpha(colorForCatalog('network'), 0.08),
+                  },
+                ]}
                 onPress={() => navigation.navigate('CategorySelection', { type: 'network' })}
               >
-                <Text style={styles.catalogTitle}>Réseaux</Text>
+                <Text style={[styles.catalogTitle, { color: colorForCatalog('network') }]}>
+                  Réseaux
+                </Text>
                 <Text style={styles.catalogSub}>{networkCount} catégories</Text>
               </TouchableOpacity>
             </View>
@@ -292,8 +471,13 @@ function pickCategoryName(categories: { name: string }[], keys: string[]) {
               activeOpacity={0.9}
             >
               <Ionicons name="play" size={20} color={theme.colors.background} style={{ marginRight: 8 }} />
-              <Text style={styles.primaryButtonText}>COMMENCER LE QUIZ DU JOUR</Text>
+              <Text style={styles.primaryButtonText}>COMMENCER LE QUIZ DU JOUR</Text>              
             </TouchableOpacity>
+            {preferredCategories.length === 0 && (
+                <Text style={{ textAlign: "center", color: theme.colors.textSecondary, marginTop: 8 }}>
+                  Conseil : sélectionne tes technos préférées dans ton profil pour personnaliser le quiz du jour.
+                </Text>
+              )}
           </View>
         )}
       </ScrollView>

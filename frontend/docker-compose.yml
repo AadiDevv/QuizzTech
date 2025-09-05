@@ -5,8 +5,12 @@ services:
     build: .
     container_name: expo-quizztech
     volumes:
-      - ./:/my-app
-      - /node_modules
+       # Mount sélectif pour hot reload SANS écraser node_modules
+      - ./src:/my-app/src
+      - ./App.jsx:/my-app/App.jsx
+      - ./package.json:/my-app/package.json
+      - ./tsconfig.json:/my-app/tsconfig.json
+      # Préserver node_modules du conteneur
     ports:
       - "8081:8081"
       - "19000:19000"

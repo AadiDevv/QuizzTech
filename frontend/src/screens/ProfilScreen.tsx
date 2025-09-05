@@ -1,5 +1,6 @@
-// src/screens/ProfilScreen.tsx
-import React, { useState, useContext } from 'react'; // ✅ Suppression de useEffect
+/* ProfilScreen.tsx */
+
+import React, { useState, useContext, useEffect } from 'react';
 import { 
   View, 
   Text, 
@@ -9,7 +10,7 @@ import {
   SafeAreaView,
   StatusBar,
   Platform,
-  TextInput, // ✅ Ajout de TextInput pour l'édition
+  TextInput,
   Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,10 +18,16 @@ import { theme } from '../styles/theme';
 import StatisticsScreen from './StatisticsScreen';
 import { AuthContext } from '../context/AuthContext';
 import { authService } from '../services/authService';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import AppHeader from '../components/AppHeader';
+
+type Category = { id: number; name: string };
+const PREFS_CATS_KEY = "prefs:quiz-categories";
+const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 function ProfilScreen() {
   const [showStats, setShowStats] = useState(false);
-  const { user, updateUser } = useContext(AuthContext);
+  const { user, updateUser, token } = useContext(AuthContext);
 
   // ✅ État pour l'édition du profil
   const [isEditing, setIsEditing] = useState(false);
@@ -29,6 +36,54 @@ function ProfilScreen() {
     email: user?.email || ''
   });
   const [loading, setLoading] = useState(false);
+
+  // Catégories API + sélection fine (doit être DANS le composant)
+const [allCategories, setAllCategories] = useState<Category[]>([]);
+const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+
+// Charger catégories API + préférences fines au mount
+useEffect(() => {
+  (async () => {
+    // ⛔️ Tant qu'on n'a pas le token, on attend (évite un premier call 401)
+    if (!token) return;
+
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`${BASE_URL}/types/categories`, { headers });
+
+      if (!res.ok) {
+        console.debug("[Profil] categories fetch failed:", res.status);
+        setAllCategories([]); // évite de rester en état indéfini
+      } else {
+        const cats = (await res.json()) as Category[];
+        setAllCategories(cats);
+      }
+    } catch (e) {
+      console.debug("[Profil] categories fetch error:", e);
+      setAllCategories([]);
+    }
+
+    // Charger la sélection fine (peut être faite sans token)
+    try {
+      const raw = await AsyncStorage.getItem(PREFS_CATS_KEY);
+      if (raw) setSelectedCategories(JSON.parse(raw));
+    } catch (e) {
+      console.debug("[Profil] prefs load error:", e);
+    }
+  })();
+}, [token]); // ✅ écouter le token
+
+
+function toggleCategory(name: string) {
+  setSelectedCategories((prev) => {
+    const has = prev.includes(name);
+    const next = has ? prev.filter((n) => n !== name) : [...prev, name];
+    AsyncStorage.setItem(PREFS_CATS_KEY, JSON.stringify(next)).catch(() => {});
+    return next;
+  });
+}
+
 
   // ✅ Fonction pour sauvegarder les modifications
   const saveProfile = async () => {
@@ -80,15 +135,18 @@ function ProfilScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar backgroundColor="#e8e8e8" barStyle="dark-content" />
+      <StatusBar backgroundColor={theme.colors.background} barStyle="dark-content" />
       
       {/* Header Mobile */}
-      <View style={styles.mobileHeader}>
-        <Text style={styles.headerTitle}>Profil</Text>
-        <TouchableOpacity style={styles.notificationButton}>
-          <Ionicons name="notifications-outline" size={22} color="#333" />
-        </TouchableOpacity>
-      </View>
+ <AppHeader
+   title="Profil"
+   icon="person"
+   rightAction={
+     <TouchableOpacity>
+       <Ionicons name="notifications-outline" size={22} color={theme.colors.text} />
+     </TouchableOpacity>
+   }
+ />
 
       <ScrollView 
         style={styles.scrollContainer}
@@ -210,8 +268,45 @@ function ProfilScreen() {
                 </Text>
               )}
             </View>
+
+
+
+
           </View>
         </View>
+
+                  {/* + ADD: Langages/Technos favorites */}
+<View style={[styles.infoCard, { marginTop: 12 }]}>
+  <View style={styles.infoCardHeader}>
+    <Text style={styles.infoCardTitle}>Langages / technos à pratiquer</Text>
+  </View>
+
+  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+    {allCategories.map((c) => {
+      const active = selectedCategories.includes(c.name);
+      return (
+        <TouchableOpacity
+          key={c.id ?? c.name}
+          onPress={() => toggleCategory(c.name)}
+          style={[
+            styles.prefChip,
+            active && styles.prefChipActive,
+          ]}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.prefChipText, active && styles.prefChipTextActive]}>
+            {c.name}
+          </Text>
+        </TouchableOpacity>
+      );
+    })}
+  </View>
+  {allCategories.length === 0 && (
+   <Text style={{ marginTop: 8, color: theme.colors.textSecondary }}>
+     Aucune catégorie à afficher. Vérifie ta connexion ou ta session.
+   </Text>
+ )}
+</View>
 
         {/* Espacement en bas pour la navigation */}
         <View style={styles.bottomSpacer} />
@@ -223,23 +318,15 @@ function ProfilScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#e8e8e8',
+    backgroundColor: theme.colors.background ,
   },
-  mobileHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-    backgroundColor: '#e8e8e8',
-    borderBottomWidth: 1,
-    borderBottomColor: '#ddd',
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#333',
-  },
+mobileHeader: {
+  backgroundColor: theme.colors.background,
+  borderBottomColor: theme.colors.border,
+  paddingHorizontal: theme.spacing.lg,
+  paddingVertical: theme.spacing.md,
+},
+headerTitle: { color: theme.colors.text },
   notificationButton: {
     padding: 5,
   },
@@ -249,7 +336,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: 100, // Espace pour la tab bar
   },
-  
+    
   // Card Profil
   profileCard: {
     backgroundColor: 'white',
@@ -438,7 +525,27 @@ const styles = StyleSheet.create({
   },
   bottomSpacer: {
     height: 20,
-  },
+  },prefChip: {
+  borderWidth: 1,
+  borderColor: theme.colors.border,
+  borderRadius: 999,
+  paddingVertical: 6,
+  paddingHorizontal: 12,
+  backgroundColor: theme.colors.background,
+},
+prefChipText: {
+  color: theme.colors.text,
+  fontSize: 12,
+},
+prefChipActive: {
+  backgroundColor: theme.colors.success,
+  borderColor: theme.colors.success,
+},
+prefChipTextActive: {
+  color: theme.colors.background,
+  fontWeight: "700",
+}
+
 });
 
 export default ProfilScreen;
